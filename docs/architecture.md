@@ -4,10 +4,13 @@
 PDF/TXT ──► /policy/parse (pypdf) ──► текст
               │
               ▼
-        /policy/analyze ──► extractor (rules | GigaChat) ──► coverage + exclusions
-              │                                                  │
-              ▼                                                  ▼
-        translator («человеческий»)                    /policy/simulate (5 событий)
+        /policy/analyze ──► [если GIGACHAT_API_KEY] llm_extract (GigaChat, JSON)
+              │                    └─ ошибка/нет ключа → extractor (rules)
+              ▼
+        coverage + exclusions (+ «перевод на человеческий» — пишет модель)
+              │
+              ▼
+        /policy/simulate (5 событий) ◄─ категории из фиксированного перечня
               │
               ▼
         /policy/audit ◄── data/base_rules.json (публичные правила)
@@ -19,11 +22,23 @@ PDF/TXT ──► /policy/parse (pypdf) ──► текст
 ## Слои
 
 - **backend/app/api/** — FastAPI-роуты, валидация Pydantic, HTTP-контракты.
-- **backend/app/services/** — доменная логика: extractor, translator,
-  simulator, auditor, llm (точка подключения GigaChat + LangGraph).
+- **backend/app/services/** — доменная логика: extractor (rule-based),
+  llm_extract (извлечение через GigaChat), gigachat (клиент API),
+  translator, simulator, auditor.
 - **backend/app/ml/** — контракт будущей ML-модели каско (п.1 дорожной карты).
 - **backend/app/config.py** — флаги всех 4 будущих фич (по умолчанию выключены).
 - **frontend/index.html** — демо-страница без сборки, раздаётся FastAPI.
+
+## GigaChat
+
+- Переменные окружения: `GIGACHAT_API_KEY` (обязателен для LLM-режима),
+  опционально `GIGACHAT_SCOPE`, `GIGACHAT_MODEL`, `GIGACHAT_BASE_URL`,
+  `GIGACHAT_OAUTH_URL`, `GIGACHAT_VERIFY_SSL`.
+- Анализ (`/policy/analyze`): если ключ задан — модель возвращает строгий JSON
+  (покрытия + исключения + человеческий перевод), категории клэмпятся в
+  фиксированный перечень, чтобы симуляция и аудит работали без изменений.
+- Без ключа или при ошибке API — детерминированный rule-based фолбэк,
+  в ответе поле `note` объясняет причину.
 
 ## Принципы
 

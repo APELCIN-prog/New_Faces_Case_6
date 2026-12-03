@@ -24,15 +24,17 @@ uvicorn app.main:app --reload
 - Самотест: `pytest` из папки `backend/`
 
 Демо работает полностью офлайн: без ключа GigaChat извлечение условий
-идёт rule-based (`extraction_mode: "rules"`). С ключом `GIGACHAT_API_KEY`
-точка подключения — `backend/app/services/llm.py`.
+идёт rule-based (`extraction_mode: "rules"`). Для включения LLM-анализа
+задайте переменную окружения `GIGACHAT_API_KEY` (Authorization key из
+СБера) — тогда `/api/v1/policy/analyze` уходит в GigaChat
+(`extraction_mode: "llm"`); при сбое API — автоматический фолбэк на правила.
 
 ## Состав демо
 
 | Часть | Где | Что умеет |
 |---|---|---|
 | Парсер PDF | `backend/app/api/routes_policy.py` + pypdf | `/api/v1/policy/parse` |
-| Извлечение исключений + «перевод на человеческий» | `backend/app/services/extractor.py`, `translator.py` | `/api/v1/policy/analyze` |
+| Извлечение исключений + «перевод на человеческий» | `backend/app/services/extractor.py` (rules), `llm_extract.py` (GigaChat) | `/api/v1/policy/analyze` |
 | Симуляция «что если» (5 событий) | `backend/app/services/simulator.py` | `/api/v1/policy/simulate` |
 | Аудитор «дыр» | `backend/app/services/auditor.py` + `data/base_rules.json` | `/api/v1/policy/audit` |
 | Калькулятор ОСАГО (демо-тариф) | `backend/app/api/routes_calculator.py` | `/api/v1/calculator/osago` |
