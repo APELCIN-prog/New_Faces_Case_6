@@ -22,6 +22,7 @@ class PolicyAnalysis(BaseModel):
     coverage: List[CoverageItem]
     exclusions: List[Exclusion]
     extraction_mode: str = Field(description="rules — демо-фолбэк, llm — GigaChat")
+    note: str = Field(default="", description="Замечание пайплайна (например, о фолбэке)")
 
 
 class PolicyTextRequest(BaseModel):

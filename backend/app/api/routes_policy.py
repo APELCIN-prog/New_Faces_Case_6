@@ -1,13 +1,15 @@
 """Роуты разбора полиса: parse → analyze → simulate / audit."""
 import io
 from pathlib import Path
-from typing import Optional
+from typing import Dict, Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from app.schemas import AuditResult, PolicyAnalysis, PolicyTextRequest, SimulationResult, SimulateRequest
 from app.services import auditor, extractor, simulator
-from app.services.llm import llm as llm_client
+from app.services.gigachat import GigaChatError
+from app.services.llm import extraction_mode
+from app.services.llm_extract import extract_with_llm
 
 router = APIRouter(prefix="/api/v1/policy", tags=["policy"])
 
@@ -59,15 +61,24 @@ async def parse_policy(
 async def analyze_policy(payload: PolicyTextRequest):
     """Шаг 2+3: извлечение условий и исключений + «перевод на человеческий».
 
-    Демо-режим — rule-based; с GigaChat точность извлечения целится в ≥ 0.85.
+    Основной путь — GigaChat (LLM, точность целим в ≥ 0.85 по разметке).
+    Без ключа или при ошибке API — детерминированный rule-based фолбэк.
     """
-    coverage = extractor.extract_coverage(payload.text)
-    exclusions = extractor.extract_exclusions(payload.text)
-    return PolicyAnalysis(
-        coverage=coverage,
-        exclusions=exclusions,
-        extraction_mode=llm_client.mode,
-    )
+    note = ""
+    analysis: Optional[Dict] = None
+    mode = extraction_mode()
+    if mode == "llm":
+        try:
+            analysis = extract_with_llm(payload.text)
+        except (GigaChatError, ValueError, KeyError, TypeError) as exc:
+            note = f"GigaChat недоступен ({type(exc).__name__}) — использован rule-based фолбэк"
+    if analysis is None:
+        mode = "rules"
+        analysis = {
+            "coverage": extractor.extract_coverage(payload.text),
+            "exclusions": extractor.extract_exclusions(payload.text),
+        }
+    return PolicyAnalysis(**analysis, extraction_mode=mode, note=note)
 
 
 @router.post("/simulate", response_model=list[SimulationResult])

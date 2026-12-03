@@ -1,4 +1,5 @@
 """pytest-самотест демо (слайд кейса: «Самотест: свои и публичные полисы»)."""
+import json
 from pathlib import Path
 from fastapi.testclient import TestClient
 
@@ -114,3 +115,46 @@ def test_roadmap_features_endpoint():
     assert r.status_code == 200
     ids = {f["id"] for f in r.json()}
     assert ids == {"casco_ml", "unknown_vehicle", "osago_16", "no_sts"}
+
+
+# ---------- GigaChat (LLM-путь анализа) ----------
+
+class FakeGigaChat:
+    """Подменяет реальный клиент в тестах: возвращает готовый JSON модели."""
+    enabled = True
+
+    def chat(self, system, user, temperature=0.2):
+        return "```json\n" + json.dumps({
+            "coverage": [{"category": "damage", "title": "Ремонт после ДТП"}],
+            "exclusions": [
+                {"original": "Опьянение водителя", "category": "alcohol",
+                 "human": "За рулём выпивший — в выплате откажут."},
+                {"original": "Странный пункт", "category": "неизвестная_категория",
+                 "human": ""},
+            ],
+        }, ensure_ascii=False) + "\n```"
+
+
+def test_llm_extract_parses_and_clamps():
+    from app.services.llm_extract import extract_with_llm
+
+    result = extract_with_llm("текст полиса", client=FakeGigaChat())
+    assert {c["category"] for c in result["coverage"]} == {"damage"}
+    assert len(result["exclusions"]) == 2
+    assert result["exclusions"][0]["human"] == "За рулём выпивший — в выплате откажут."
+    # неизвестная категория клэмпится в other, пустой human — шаблонный перевод
+    assert result["exclusions"][1]["category"] == "other"
+    assert result["exclusions"][1]["human"]
+
+
+def test_analyze_falls_back_when_gigachat_fails(monkeypatch):
+    from app.services import gigachat as gigachat_module
+
+    monkeypatch.setattr(gigachat_module.gigachat, "enabled", True)
+    monkeypatch.setattr(gigachat_module.gigachat, "chat", lambda *a, **kw: (_ for _ in ()).throw(
+        gigachat_module.GigaChatError("HTTP 503")))
+    r = client.post("/api/v1/policy/analyze", json={"text": SAMPLE})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["extraction_mode"] == "rules"
+    assert "фолбэк" in body["note"]

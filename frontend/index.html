@@ -131,7 +131,7 @@ $('analyze').onclick = async () => {
   if (text.length < 20) { $('analyzeStatus').textContent = 'Вставьте текст полиса (мин. 20 символов)'; return; }
   const r = await fetch('/api/v1/policy/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
   const j = await r.json();
-  $('analyzeStatus').textContent = `Режим извлечения: ${j.extraction_mode}. Найдено исключений: ${j.exclusions.length}, покрытий: ${j.coverage.length}`;
+  $('analyzeStatus').textContent = `Режим извлечения: ${j.extraction_mode}. Найдено исключений: ${j.exclusions.length}, покрытий: ${j.coverage.length}` + (j.note ? ` — ${j.note}` : '');
   $('exclusions').innerHTML = j.exclusions.map(e =>
     `<div class="item"><b>Исключение ${e.id}</b> <span class="badge hole">${e.category}</span><div class="muted">${e.original}</div><div class="human">👤 ${e.human}</div></div>`).join('');
 };
