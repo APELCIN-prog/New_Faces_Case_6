@@ -1,15 +1,8 @@
-"""Калькуляторы ОСАГО (демо-тариф) и каско (заглушка под ML).
-
-Важно: 4 будущие фичи команды здесь НЕ реализованы. Валидация работает
-по текущим правилам, но каждая точка ограничения помечена подсказкой
-со ссылкой на docs/features-roadmap.md — при внедрении меняем ровно это
-место + флаг в app/config.py.
-"""
+"""Калькулятор ОСАГО (демо-тариф)."""
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.schemas import OsagoBreakdown, OsagoRequest, OsagoResponse, RoadmapFeature
+from app.schemas import OsagoBreakdown, OsagoRequest, OsagoResponse
 
 router = APIRouter(prefix="/api/v1/calculator", tags=["calculator"])
 
@@ -39,39 +32,18 @@ def _km(power: int) -> float:
     return 1.6
 
 
-@router.get("/features", response_model=list[RoadmapFeature])
-async def roadmap_features():
-    """Статус 4 будущих фич — фронт рисует по этому бейджи «в планах»."""
-    doc = "docs/features-roadmap.md"
-    return [
-        RoadmapFeature(id="casco_ml", title="Каско по ML-модели (датасеты + нейросеть)", status="planned", owner="Артём", doc=doc),
-        RoadmapFeature(id="unknown_vehicle", title="Расчёт без марки/без номера", status="planned", owner="Глеб + бэкенд", doc=doc),
-        RoadmapFeature(id="osago_16", title="ОСАГО с 16 лет", status="planned", owner="Бэкенд + Дима", doc=doc),
-        RoadmapFeature(id="no_sts", title="ОСАГО без СТС (ТС не на учёте)", status="planned", owner="Бэкенд", doc=doc),
-    ]
-
-
 @router.post("/osago", response_model=OsagoResponse)
 async def calc_osago(payload: OsagoRequest):
-    # --- Текущие правила демо (строгие). Каждая ошибка объясняет, что изменится. ---
-
-    # (3) Возраст: сейчас ОСАГО с 18; оформление с 16 лет — план (см.
-    # docs/features-roadmap.md, пункт 3, флаг MIN_DRIVER_AGE).
+    # Текущие правила: ОСАГО с 18 лет, марка/номер/СТС обязательны.
     if payload.age < settings.MIN_DRIVER_AGE:
         raise HTTPException(
             status_code=400,
             detail="К оформлению ОСАГО принимаются водители от 18 лет.",
         )
-
-    # (2) Марка и номер: сейчас обязательны; расчёт без них — план
-    # (docs/features-roadmap.md, пункт 2, флаги ALLOW_UNKNOWN_MAKE / ALLOW_NO_PLATE).
     if not payload.make:
         raise HTTPException(status_code=400, detail="Укажите марку автомобиля.")
     if not payload.plate:
         raise HTTPException(status_code=400, detail="Укажите государственный номер.")
-
-    # (4) СТС: сейчас обязателен; расчёт для ТС не на учёте — план
-    # (docs/features-roadmap.md, пункт 4, флаг ALLOW_MISSING_STS).
     if not payload.sts_number:
         raise HTTPException(status_code=400, detail="Укажите номер СТС.")
 
@@ -84,25 +56,4 @@ async def calc_osago(payload: OsagoRequest):
         total=total,
         breakdown=OsagoBreakdown(base_tariff=BASE_TARIFF, kt=kt, kbm=round(kbm, 2), kvos=kvos, km=km, total=total),
         note="Расчёт предварительный. Точную стоимость подтвердит страховщик при оформлении.",
-    )
-
-
-@router.post("/casco")
-async def calc_casco():
-    """Расчёт каско по ML-модели — ещё не подключён (п.1 дорожной карты,
-    docs/features-roadmap.md). Внутренний контракт фиксирован:
-    docs/ml-plan.md.
-    """
-    return JSONResponse(
-        status_code=501,
-        content={
-            "planned": True,
-            "message": "Расчёт каско скоро появится. Оставьте заявку — сообщим о запуске.",
-            "contract": {
-                "method": "POST /api/v1/calculator/casco",
-                "input": ["make", "model", "year", "power_hp", "region", "driver_age", "driver_experience", "accident_free_years"],
-                "output": {"premium_rub": "int", "confidence": "float", "model_version": "str"},
-                "docs": ["docs/ml-plan.md", "docs/features-roadmap.md"],
-            },
-        },
     )

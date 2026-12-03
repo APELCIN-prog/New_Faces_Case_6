@@ -85,13 +85,13 @@ def test_osago_ok():
     assert body["breakdown"]["kbm"] == 0.85
 
 
-def test_osago_age_rule_is_strict_in_demo():
+def test_osago_age_rule():
     r = client.post("/api/v1/calculator/osago", json={
         "age": 16, "experience_years": 0, "region": "Москва",
         "power_hp": 60, "make": "Lada", "plate": "А123ВС77", "sts_number": "7700123456789",
     })
     assert r.status_code == 400
-    assert "18" in r.json()["detail"]  # продуктовое сообщение без дев-подсказок
+    assert "18" in r.json()["detail"]
 
 
 def test_osago_requires_make_plate_sts():
@@ -101,20 +101,7 @@ def test_osago_requires_make_plate_sts():
         payload[missing_field] = None
         r = client.post("/api/v1/calculator/osago", json=payload)
         assert r.status_code == 400, missing_field
-        assert r.json()["detail"]  # внятное продуктовое сообщение, без 500
-
-
-def test_casco_is_planned_stub():
-    r = client.post("/api/v1/calculator/casco")
-    assert r.status_code == 501
-    assert r.json()["planned"] is True
-
-
-def test_roadmap_features_endpoint():
-    r = client.get("/api/v1/calculator/features")
-    assert r.status_code == 200
-    ids = {f["id"] for f in r.json()}
-    assert ids == {"casco_ml", "unknown_vehicle", "osago_16", "no_sts"}
+        assert r.json()["detail"]  # внятное сообщение, без 500
 
 
 # ---------- GigaChat (LLM-путь анализа) ----------

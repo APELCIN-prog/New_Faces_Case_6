@@ -38,8 +38,7 @@ uvicorn app.main:app --reload
 | Симуляция «что если» (5 событий) | `backend/app/services/simulator.py` | `/api/v1/policy/simulate` |
 | Аудитор «дыр» | `backend/app/services/auditor.py` + `data/base_rules.json` | `/api/v1/policy/audit` |
 | Калькулятор ОСАГО (демо-тариф) | `backend/app/api/routes_calculator.py` | `/api/v1/calculator/osago` |
-| Калькулятор каско (заглушка под ML) | `backend/app/ml/casco_predictor.py` | `/api/v1/calculator/casco` → `501 + контракт` |
-| Демо-фронт | `frontend/index.html` | разбор полиса, симуляция, аудит, ОСАГО |
+| Фронт | `frontend/index.html` | разбор полиса, симуляция, аудит, ОСАГО |
 | Тесты | `backend/tests/test_demo.py` | самотест пайплайна |
 | ТЗ кейса | `docs/tz.md` | ФТ/НФТ, метрики приёмки, вехи |
 
@@ -54,12 +53,4 @@ uvicorn app.main:app --reload
 | Александр | кибербезопасность |
 | Артём | ML-инженер |
 
-## Дорожная карта (4 фичи — пока НЕ реализованы)
-
-1. **Каско по нейросети**: датасеты + обучение. План — `docs/ml-plan.md`, контракт уже зафиксирован.
-2. **Расчёт без марки/без номера** на калькуляторе.
-3. **ОСАГО с 16 лет**.
-4. **ОСАГО для ТС, не стоявшего на учёте (без СТС)**.
-
-Что где менять при внедрении: `docs/features-roadmap.md`.
 Валидация кейса (метрики со слайда): `docs/qa-validation.md`.
