@@ -1,0 +1,93 @@
+"""pytest-самотест демо (слайд кейса: «Самотест: свои и публичные полисы»)."""
+from pathlib import Path
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+DATA = Path(__file__).resolve().parents[2] / "data"
+SAMPLE = (DATA / "sample_policy.txt").read_text(encoding="utf-8")
+
+client = TestClient(app)
+
+
+def test_health():
+    r = client.get("/api/v1/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"
+
+
+def test_analyze_finds_exclusions():
+    r = client.post("/api/v1/policy/analyze", json={"text": SAMPLE})
+    assert r.status_code == 200
+    body = r.json()
+    categories = {e["category"] for e in body["exclusions"]}
+    assert {"alcohol", "glass", "offroad", "unofficial_repair"} <= categories
+    assert body["extraction_mode"] == "rules"
+    for e in body["exclusions"]:
+        assert e["human"]  # «перевод на человеческий» не пустой
+
+
+def test_simulate_five_events():
+    r = client.post("/api/v1/policy/simulate", json={"text": SAMPLE})
+    assert r.status_code == 200
+    results = r.json()
+    assert len(results) == 5
+    verdicts = {res["event_key"]: res["verdict"] for res in results}
+    assert verdicts["crash_at_fault"] == "paid"    # ДТП покрыто
+    assert verdicts["theft"] == "paid"             # угон покрыт
+    assert verdicts["drunk_crash"] == "denied"     # алкоголь — исключение
+    assert verdicts["glass_no_crash"] == "denied"  # стёкла — исключение
+    assert verdicts["nature"] == "hole"            # нет ни покрытия, ни исключения
+
+
+def test_audit_finds_holes():
+    r = client.post("/api/v1/policy/audit", json={"text": SAMPLE})
+    assert r.status_code == 200
+    missing = {m["category"] for m in r.json()["missing_coverage"]}
+    assert "glass" in missing       # стекла исключены, а не покрыты
+    assert "tow" in missing         # эвакуации нет вообще
+    assert "assistance" in missing
+
+
+def test_osago_ok():
+    r = client.post("/api/v1/calculator/osago", json={
+        "age": 30, "experience_years": 10, "region": "Москва",
+        "power_hp": 100, "accident_free_years": 3,
+        "make": "Lada", "plate": "А123ВС77", "sts_number": "7700123456789",
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total"] > 0
+    assert body["breakdown"]["kbm"] == 0.85
+
+
+def test_osago_age_rule_is_strict_in_demo():
+    r = client.post("/api/v1/calculator/osago", json={
+        "age": 16, "experience_years": 0, "region": "Москва",
+        "power_hp": 60, "make": "Lada", "plate": "А123ВС77", "sts_number": "7700123456789",
+    })
+    assert r.status_code == 400
+    assert "16" in r.json()["detail"]  # подсказка со ссылкой на дорожную карту
+
+
+def test_osago_requires_make_plate_sts():
+    base = {"age": 30, "experience_years": 5, "region": "Москва", "power_hp": 100}
+    for missing_field in ("make", "plate", "sts_number"):
+        payload = {k: v for k, v in base.items()}
+        payload[missing_field] = None
+        r = client.post("/api/v1/calculator/osago", json=payload)
+        assert r.status_code == 400, missing_field
+        assert "дорожной карте" in r.json()["detail"]
+
+
+def test_casco_is_planned_stub():
+    r = client.post("/api/v1/calculator/casco")
+    assert r.status_code == 501
+    assert r.json()["planned"] is True
+
+
+def test_roadmap_features_endpoint():
+    r = client.get("/api/v1/calculator/features")
+    assert r.status_code == 200
+    ids = {f["id"] for f in r.json()}
+    assert ids == {"casco_ml", "unknown_vehicle", "osago_16", "no_sts"}
