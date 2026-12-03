@@ -68,15 +68,6 @@ class OsagoBreakdown(BaseModel):
 
 
 class OsagoResponse(BaseModel):
-    demo: bool = True
     total: int
     breakdown: OsagoBreakdown
     note: str
-
-
-class RoadmapFeature(BaseModel):
-    id: str
-    title: str
-    status: str  # planned | in_progress | done
-    owner: str
-    doc: str

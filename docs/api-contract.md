@@ -19,16 +19,6 @@
 
 | Метод | Путь | Вход | Выход |
 |---|---|---|---|
-| GET | `/calculator/features` | — | 4 пункта дорожной карты `{id, title, status, owner, doc}` |
 | POST | `/calculator/osago` | `{age, experience_years, region, power_hp, accident_free_years, make, plate, sts_number}` | `{total, breakdown{base_tariff, kt, kbm, kvos, km, total}, note}` |
-| POST | `/calculator/casco` | — | **501** `{planned: true, message, contract}` — до внедрения п.1 |
 
-### Точки будущих изменений (4 фичи, docs/features-roadmap.md)
-
-- П.2: `make`/`plate` станут опциональными при флагах `ALLOW_UNKNOWN_MAKE`/`ALLOW_NO_PLATE`.
-- П.3: `MIN_DRIVER_AGE` 18 → 16.
-- П.4: `sts_number` станет опциональным при флаге `ALLOW_MISSING_STS` (+ поле `is_new_vehicle`).
-- П.1: `casco` начнёт возвращать `200 {premium_rub, confidence, model_version}`.
-
-Ошибки валидации — `400` с `detail`, который объясняет ограничение и
-ссылается на дорожную карту. Нет 500 на некорректный ввод.
+Ошибки валидации — `400` с внятным `detail`. Нет 500 на некорректный ввод.

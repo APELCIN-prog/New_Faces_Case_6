@@ -28,7 +28,6 @@ app.include_router(routes_calculator.router)
 async def health():
     return {
         "status": "ok",
-        "demo_mode": settings.demo_mode,
         "extraction_mode": "llm" if settings.gigachat_api_key else "rules",
     }
 
