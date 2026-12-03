@@ -41,6 +41,7 @@ uvicorn app.main:app --reload
 | Калькулятор каско (заглушка под ML) | `backend/app/ml/casco_predictor.py` | `/api/v1/calculator/casco` → `501 + контракт` |
 | Демо-фронт | `frontend/index.html` | разбор полиса, симуляция, аудит, ОСАГО |
 | Тесты | `backend/tests/test_demo.py` | самотест пайплайна |
+| ТЗ кейса | `docs/tz.md` | ФТ/НФТ, метрики приёмки, вехи |
 
 ## Команда и роли
 
