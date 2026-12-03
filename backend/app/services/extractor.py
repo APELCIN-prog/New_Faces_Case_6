@@ -19,9 +19,9 @@ EXCLUSION_MARKERS = [
 ]
 
 COVERAGE_MARKERS = [
-    "покрывает",
+    "покрыва",
     "страховым случаем признаётся",
-    "возмещается",
+    "возмеща",
     "выплата производитс",
 ]
 
@@ -33,6 +33,8 @@ CATEGORY_RULES: List[Tuple[str, List[str]]] = [
     ("offroad", ["гонк", "соревнован", "трек", "бездорож"]),
     ("unofficial_repair", ["неофициальн", "самостоятельн ремонт"]),
     ("terror", ["теракт", "военн"]),
+    ("tow", ["эвакуац", "буксиров"]),
+    ("assistance", ["ассистан", "помощь на дорог"]),
     ("glass", ["стекл", "фар", "люк", "зеркал"]),
     ("damage", ["дтп", "столкновени", "повреждени", "удар"]),
     ("theft", ["угон", "хищени"]),
@@ -51,7 +53,14 @@ def _find_category(sentence_low: str) -> str:
 
 
 def split_sentences(text: str) -> List[str]:
-    return [s.strip() for s in _SENTENCE_SPLIT.split(text) if s.strip()]
+    """Сначала делим по строкам (заголовки секций — отдельно), потом по предложениям."""
+    parts: List[str] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        parts.extend(s.strip() for s in _SENTENCE_SPLIT.split(line) if s.strip())
+    return parts
 
 
 def extract_coverage(text: str) -> List[Dict]:

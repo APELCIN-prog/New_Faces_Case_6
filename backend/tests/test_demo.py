@@ -9,6 +9,29 @@ SAMPLE = (DATA / "sample_policy.txt").read_text(encoding="utf-8")
 
 client = TestClient(app)
 
+FULL = (DATA / "sample_policy_full.txt").read_text(encoding="utf-8")
+
+
+def test_sample_endpoint():
+    r = client.get("/api/v1/policy/sample")
+    assert r.status_code == 200
+    assert "Демострах" in r.json()["text"]
+
+
+def test_full_policy_simulation():
+    sim = client.post("/api/v1/policy/simulate", json={"text": FULL}).json()
+    verdicts = {res["event_key"]: res["verdict"] for res in sim}
+    assert verdicts["crash_at_fault"] == "paid"
+    assert verdicts["glass_no_crash"] == "paid"     # в полном полисе стёкла покрыты
+    assert verdicts["drunk_crash"] == "denied"
+    assert verdicts["nature"] == "hole"             # про стихию — ни слова: «дыра»
+
+
+def test_full_policy_audit():
+    audit = client.post("/api/v1/policy/audit", json={"text": FULL}).json()
+    missing = {m["category"] for m in audit["missing_coverage"]}
+    assert missing == {"nature"}                    # единственная «дыра»
+
 
 def test_health():
     r = client.get("/api/v1/health")

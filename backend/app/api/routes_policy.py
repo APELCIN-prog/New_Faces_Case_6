@@ -1,5 +1,6 @@
 """Роуты разбора полиса: parse → analyze → simulate / audit."""
 import io
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -11,6 +12,14 @@ from app.services.llm import llm as llm_client
 router = APIRouter(prefix="/api/v1/policy", tags=["policy"])
 
 MAX_TEXT_LEN = 200_000
+
+SAMPLE_POLICY_PATH = Path(__file__).resolve().parents[3] / "data" / "sample_policy_full.txt"
+
+
+@router.get("/sample")
+async def sample_policy():
+    """Вымышленный демо-полис каско для быстрой демонстрации."""
+    return {"text": SAMPLE_POLICY_PATH.read_text(encoding="utf-8")}
 
 
 def _read_uploaded_text(file: UploadFile) -> str:
