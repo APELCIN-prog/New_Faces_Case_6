@@ -1,0 +1,74 @@
+"""Роуты разбора полиса: parse → analyze → simulate / audit."""
+import io
+from typing import Optional
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+
+from app.schemas import AuditResult, PolicyAnalysis, PolicyTextRequest, SimulationResult, SimulateRequest
+from app.services import auditor, extractor, simulator
+from app.services.llm import llm as llm_client
+
+router = APIRouter(prefix="/api/v1/policy", tags=["policy"])
+
+MAX_TEXT_LEN = 200_000
+
+
+def _read_uploaded_text(file: UploadFile) -> str:
+    raw = file.file.read()
+    suffix = (file.filename or "").lower()
+    if suffix.endswith(".pdf"):
+        from pypdf import PdfReader
+
+        reader = PdfReader(io.BytesIO(raw))
+        pages = [(page.extract_text() or "") for page in reader.pages]
+        return "\n".join(pages)
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("cp1251", errors="ignore")
+
+
+@router.post("/parse")
+async def parse_policy(
+    file: Optional[UploadFile] = File(default=None),
+    text: Optional[str] = Form(default=None),
+):
+    """Шаг 1: полис PDF/текст → чистый текст (pypdf) + количество предложений."""
+    if file is None and not text:
+        raise HTTPException(status_code=422, detail="Нужен файл (PDF/TXT) или поле text")
+    content = await _read_uploaded_text(file) if file else text
+    content = (content or "").strip()
+    if len(content) < 20:
+        raise HTTPException(status_code=422, detail="Текст полиса слишком короткий или не распознан")
+    if len(content) > MAX_TEXT_LEN:
+        raise HTTPException(status_code=413, detail="Полис слишком большой для демо (лимит 200 000 символов)")
+    sentences = extractor.split_sentences(content)
+    return {"chars": len(content), "sentences": len(sentences), "text_preview": content[:400]}
+
+
+@router.post("/analyze", response_model=PolicyAnalysis)
+async def analyze_policy(payload: PolicyTextRequest):
+    """Шаг 2+3: извлечение условий и исключений + «перевод на человеческий».
+
+    Демо-режим — rule-based; с GigaChat точность извлечения целится в ≥ 0.85.
+    """
+    coverage = extractor.extract_coverage(payload.text)
+    exclusions = extractor.extract_exclusions(payload.text)
+    return PolicyAnalysis(
+        coverage=coverage,
+        exclusions=exclusions,
+        extraction_mode=llm_client.mode,
+    )
+
+
+@router.post("/simulate", response_model=list[SimulationResult])
+async def simulate_policy(payload: SimulateRequest):
+    """Шаг 4: симуляция «что если» по 5 событиям."""
+    return simulator.simulate(payload.text, payload.event_key)
+
+
+@router.post("/audit", response_model=AuditResult)
+async def audit_policy(payload: PolicyTextRequest):
+    """Агент-аудитор «дыр»: полис против базы публичных правил."""
+    result = auditor.audit_policy(payload.text, product="casco")
+    return AuditResult(**result)

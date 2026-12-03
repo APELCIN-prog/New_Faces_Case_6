@@ -1,0 +1,21 @@
+{
+  "casco": {
+    "description": "База публичных правил каско — эталон для агента-аудитора «дыр».",
+    "source": "Правила КАСКО на сайтах страховщиков и cbr.ru (инструменты кейса)",
+    "standard_coverage": [
+      { "category": "damage", "title": "Повреждения при ДТП" },
+      { "category": "theft", "title": "Угон / хищение" },
+      { "category": "nature", "title": "Стихийные бедствия и пожар" },
+      { "category": "glass", "title": "Стекла, фары, зеркала" },
+      { "category": "tow", "title": "Эвакуация" },
+      { "category": "assistance", "title": "Ассистанс на дороге" }
+    ]
+  },
+  "osago": {
+    "description": "База публичных правил ОСАГО для сравнения полисов.",
+    "standard_coverage": [
+      { "category": "third_party_liability", "title": "Ответственность перед третьими лицами (до 400 тыс. ₽ за вред имуществу, до 500 тыс. ₽ за вред здоровью)" },
+      { "category": "europe_protocol", "title": "Оформление по европротоколу" }
+    ]
+  }
+}
