@@ -25,7 +25,7 @@ PDF/TXT ──► /policy/parse (pypdf) ──► текст
 - **backend/app/services/** — доменная логика: extractor (rule-based),
   llm_extract (извлечение через GigaChat), gigachat (клиент API),
   translator, simulator, auditor.
-- **backend/app/config.py** — конфигурация GigaChat и правила ОСАГО.
+- **backend/app/config.py** — конфигурация GigaChat.
 - **frontend/index.html** — страница без сборки, раздаётся FastAPI.
 
 ## GigaChat

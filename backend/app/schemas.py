@@ -44,30 +44,3 @@ class AuditResult(BaseModel):
     missing_coverage: List[CoverageItem]
     holes_note: str
 
-
-# ---------- Калькулятор ----------
-
-class OsagoRequest(BaseModel):
-    age: int = Field(ge=0, le=120)
-    experience_years: int = Field(ge=0, le=80)
-    region: str
-    power_hp: int = Field(ge=1, le=1000)
-    accident_free_years: int = Field(default=0, ge=0, le=20)
-    make: Optional[str] = None
-    plate: Optional[str] = None
-    sts_number: Optional[str] = None
-
-
-class OsagoBreakdown(BaseModel):
-    base_tariff: int
-    kt: float
-    kbm: float
-    kvos: float
-    km: float
-    total: int
-
-
-class OsagoResponse(BaseModel):
-    total: int
-    breakdown: OsagoBreakdown
-    note: str

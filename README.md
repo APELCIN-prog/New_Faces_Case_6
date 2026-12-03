@@ -37,8 +37,7 @@ uvicorn app.main:app --reload
 | Извлечение исключений + «перевод на человеческий» | `backend/app/services/extractor.py` (rules), `llm_extract.py` (GigaChat) | `/api/v1/policy/analyze` |
 | Симуляция «что если» (5 событий) | `backend/app/services/simulator.py` | `/api/v1/policy/simulate` |
 | Аудитор «дыр» | `backend/app/services/auditor.py` + `data/base_rules.json` | `/api/v1/policy/audit` |
-| Калькулятор ОСАГО (демо-тариф) | `backend/app/api/routes_calculator.py` | `/api/v1/calculator/osago` |
-| Фронт | `frontend/index.html` | разбор полиса, симуляция, аудит, ОСАГО |
+| Фронт | `frontend/index.html` | разбор полиса, симуляция, аудит |
 | Тесты | `backend/tests/test_demo.py` | самотест пайплайна |
 | ТЗ кейса | `docs/tz.md` | ФТ/НФТ, метрики приёмки, вехи |
 
