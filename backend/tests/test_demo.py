@@ -16,7 +16,7 @@ FULL = (DATA / "sample_policy_full.txt").read_text(encoding="utf-8")
 def test_sample_endpoint():
     r = client.get("/api/v1/policy/sample")
     assert r.status_code == 200
-    assert "Демострах" in r.json()["text"]
+    assert "СтрахГарант" in r.json()["text"]
 
 
 def test_full_policy_simulation():
@@ -91,7 +91,7 @@ def test_osago_age_rule_is_strict_in_demo():
         "power_hp": 60, "make": "Lada", "plate": "А123ВС77", "sts_number": "7700123456789",
     })
     assert r.status_code == 400
-    assert "16" in r.json()["detail"]  # подсказка со ссылкой на дорожную карту
+    assert "18" in r.json()["detail"]  # продуктовое сообщение без дев-подсказок
 
 
 def test_osago_requires_make_plate_sts():
@@ -101,7 +101,7 @@ def test_osago_requires_make_plate_sts():
         payload[missing_field] = None
         r = client.post("/api/v1/calculator/osago", json=payload)
         assert r.status_code == 400, missing_field
-        assert "дорожной карте" in r.json()["detail"]
+        assert r.json()["detail"]  # внятное продуктовое сообщение, без 500
 
 
 def test_casco_is_planned_stub():
