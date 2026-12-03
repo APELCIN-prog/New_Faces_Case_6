@@ -15,10 +15,4 @@
 События симуляции (5, со слайда кейса): `crash_at_fault`, `theft`,
 `nature`, `drunk_crash`, `glass_no_crash`.
 
-## Калькулятор
-
-| Метод | Путь | Вход | Выход |
-|---|---|---|---|
-| POST | `/calculator/osago` | `{age, experience_years, region, power_hp, accident_free_years, make, plate, sts_number}` | `{total, breakdown{base_tariff, kt, kbm, kvos, km, total}, note}` |
-
-Ошибки валидации — `400` с внятным `detail`. Нет 500 на некорректный ввод.
+Ошибки валидации — `400`/`422` с внятным `detail`. Нет 500 на некорректный ввод.

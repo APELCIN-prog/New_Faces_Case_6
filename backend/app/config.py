@@ -21,8 +21,5 @@ class Settings:
     # и выставить GIGACHAT_VERIFY_SSL=true.
     gigachat_verify_ssl: bool = os.getenv("GIGACHAT_VERIFY_SSL", "false").lower() == "true"
 
-    # --- Правила ОСАГО ---
-    MIN_DRIVER_AGE: int = 18  # ОСАГО оформляется с 18 лет
-
 
 settings = Settings()

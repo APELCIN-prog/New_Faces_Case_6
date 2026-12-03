@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
-from app.api import routes_calculator, routes_policy
+from app.api import routes_policy
 from app.config import settings
 
 app = FastAPI(
@@ -21,7 +21,6 @@ app.add_middleware(
 )
 
 app.include_router(routes_policy.router)
-app.include_router(routes_calculator.router)
 
 
 @app.get("/api/v1/health")

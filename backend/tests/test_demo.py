@@ -73,37 +73,6 @@ def test_audit_finds_holes():
     assert "assistance" in missing
 
 
-def test_osago_ok():
-    r = client.post("/api/v1/calculator/osago", json={
-        "age": 30, "experience_years": 10, "region": "Москва",
-        "power_hp": 100, "accident_free_years": 3,
-        "make": "Lada", "plate": "А123ВС77", "sts_number": "7700123456789",
-    })
-    assert r.status_code == 200
-    body = r.json()
-    assert body["total"] > 0
-    assert body["breakdown"]["kbm"] == 0.85
-
-
-def test_osago_age_rule():
-    r = client.post("/api/v1/calculator/osago", json={
-        "age": 16, "experience_years": 0, "region": "Москва",
-        "power_hp": 60, "make": "Lada", "plate": "А123ВС77", "sts_number": "7700123456789",
-    })
-    assert r.status_code == 400
-    assert "18" in r.json()["detail"]
-
-
-def test_osago_requires_make_plate_sts():
-    base = {"age": 30, "experience_years": 5, "region": "Москва", "power_hp": 100}
-    for missing_field in ("make", "plate", "sts_number"):
-        payload = {k: v for k, v in base.items()}
-        payload[missing_field] = None
-        r = client.post("/api/v1/calculator/osago", json=payload)
-        assert r.status_code == 400, missing_field
-        assert r.json()["detail"]  # внятное сообщение, без 500
-
-
 # ---------- GigaChat (LLM-путь анализа) ----------
 
 class FakeGigaChat:

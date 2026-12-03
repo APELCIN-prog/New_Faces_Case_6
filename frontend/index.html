@@ -88,7 +88,6 @@
     </div>
     <span class="spacer"></span>
     <a class="link" href="#policy">Анализ полиса</a>
-    <a class="link" href="#calc">Калькуляторы</a>
     <button class="btn small" onclick="document.getElementById('policyText').focus()">Загрузить полис</button>
   </div>
 </header>
@@ -144,26 +143,6 @@
       <div class="row"><button class="btn" id="audit">Проверить полис</button></div>
       <div id="auditResults" class="list"></div>
     </div>
-  </div>
-
-  <div class="card" id="calc">
-    <h2><span class="step">4</span> Калькулятор ОСАГО</h2>
-    <div class="fields" style="margin-top:16px">
-      <div><label>Возраст</label><input id="age" type="number" value="30"></div>
-      <div><label>Стаж, лет</label><input id="exp" type="number" value="10"></div>
-      <div><label>Лет без аварий</label><input id="kbm" type="number" value="3"></div>
-      <div><label>Регион</label>
-        <select id="region"><option>Москва</option><option>Санкт-Петербург</option><option>Екатеринбург</option><option>Другой регион</option></select>
-      </div>
-      <div><label>Мощность, л.с.</label><input id="power" type="number" value="100"></div>
-      <div><label>Марка</label><input id="make" value="Lada"></div>
-      <div><label>Госномер</label><input id="plate" value="А123ВС77"></div>
-      <div><label>Номер СТС</label><input id="sts" value="7700123456789"></div>
-    </div>
-    <div class="row"><button class="btn" id="calcOsago">Рассчитать</button></div>
-    <div id="result" class="result"></div>
-    <div id="osagoBreakdown" class="breakdown"></div>
-    <div id="osagoNote" class="muted"></div>
   </div>
 </main>
 
@@ -236,22 +215,6 @@ $('audit').onclick = async () => {
       `<div class="item">${j.holes_note}</div>` +
       j.missing_coverage.map(m => `<div class="item">🕳️ Нет покрытия: <b>${m.title}</b></div>`).join('');
   } finally { setBusy($('audit'), false, 'Проверить полис'); }
-};
-
-$('calcOsago').onclick = async () => {
-  setBusy($('calcOsago'), true, 'Считаем…');
-  try {
-    const r = await fetch('/api/v1/calculator/osago', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
-      age: +$('age').value, experience_years: +$('exp').value, accident_free_years: +$('kbm').value,
-      region: $('region').value, power_hp: +$('power').value, make: $('make').value || null,
-      plate: $('plate').value || null, sts_number: $('sts').value || null })});
-    const j = await r.json();
-    $('osagoNote').textContent = ''; $('osagoBreakdown').textContent = ''; $('result').textContent = '';
-    if (!r.ok) { $('osagoNote').innerHTML = `<div class="alert err">${j.detail}</div>`; return; }
-    $('result').textContent = j.total.toLocaleString('ru-RU') + ' ₽ / год';
-    $('osagoBreakdown').textContent = `База ${j.breakdown.base_tariff} ₽ × регион ${j.breakdown.kt} × бонус-малус ${j.breakdown.kbm} × возраст-стаж ${j.breakdown.kvos} × мощность ${j.breakdown.km}`;
-    $('osagoNote').textContent = j.note;
-  } finally { setBusy($('calcOsago'), false, 'Рассчитать'); }
 };
 </script>
 </body>
