@@ -55,35 +55,25 @@ async def roadmap_features():
 async def calc_osago(payload: OsagoRequest):
     # --- Текущие правила демо (строгие). Каждая ошибка объясняет, что изменится. ---
 
-    # (3) Возраст: сейчас ОСАГО с 18; оформление с 16 — план, флаг MIN_DRIVER_AGE.
+    # (3) Возраст: сейчас ОСАГО с 18; оформление с 16 лет — план (см.
+    # docs/features-roadmap.md, пункт 3, флаг MIN_DRIVER_AGE).
     if payload.age < settings.MIN_DRIVER_AGE:
         raise HTTPException(
             status_code=400,
-            detail=(
-                f"Сейчас ОСАГО оформляется с {settings.MIN_DRIVER_AGE} лет. "
-                "Оформление с 16 лет — в дорожной карте: docs/features-roadmap.md (пункт 3)."
-            ),
+            detail="К оформлению ОСАГО принимаются водители от 18 лет.",
         )
 
-    # (2) Марка и номер: сейчас обязательны; расчёт без них — план, флаги
-    # ALLOW_UNKNOWN_MAKE / ALLOW_NO_PLATE.
+    # (2) Марка и номер: сейчас обязательны; расчёт без них — план
+    # (docs/features-roadmap.md, пункт 2, флаги ALLOW_UNKNOWN_MAKE / ALLOW_NO_PLATE).
     if not payload.make:
-        raise HTTPException(
-            status_code=400,
-            detail="Укажите марку авто. Расчёт без марки из каталога — в дорожной карте: docs/features-roadmap.md (пункт 2).",
-        )
+        raise HTTPException(status_code=400, detail="Укажите марку автомобиля.")
     if not payload.plate:
-        raise HTTPException(
-            status_code=400,
-            detail="Укажите госномер. Расчёт без номера — в дорожной карте: docs/features-roadmap.md (пункт 2).",
-        )
+        raise HTTPException(status_code=400, detail="Укажите государственный номер.")
 
-    # (4) СТС: сейчас обязателен; расчёт для ТС не на учёте — план, флаг ALLOW_MISSING_STS.
+    # (4) СТС: сейчас обязателен; расчёт для ТС не на учёте — план
+    # (docs/features-roadmap.md, пункт 4, флаг ALLOW_MISSING_STS).
     if not payload.sts_number:
-        raise HTTPException(
-            status_code=400,
-            detail="Укажите номер СТС. Расчёт для ТС, не стоявшего на учёте, — в дорожной карте: docs/features-roadmap.md (пункт 4).",
-        )
+        raise HTTPException(status_code=400, detail="Укажите номер СТС.")
 
     kt = KT_BY_REGION.get(payload.region, 1.0)
     kbm = max(0.46, 1.0 - 0.05 * payload.accident_free_years)
@@ -93,23 +83,21 @@ async def calc_osago(payload: OsagoRequest):
     return OsagoResponse(
         total=total,
         breakdown=OsagoBreakdown(base_tariff=BASE_TARIFF, kt=kt, kbm=round(kbm, 2), kvos=kvos, km=km, total=total),
-        note="Демо-тариф: имитация, не оферта. Реальные коэффициенты и лимиты — отдельная задача.",
+        note="Расчёт предварительный. Точную стоимость подтвердит страховщик при оформлении.",
     )
 
 
 @router.post("/casco")
 async def calc_casco():
-    """(1) Каско по ML-модели — ещё не реализовано.
-
-    Фронт может уже сейчас показывать секцию «Скоро», бэкенд отдаёт
-    контракт, под который будет подключаться обученная модель
-    (docs/ml-plan.md).
+    """Расчёт каско по ML-модели — ещё не подключён (п.1 дорожной карты,
+    docs/features-roadmap.md). Внутренний контракт фиксирован:
+    docs/ml-plan.md.
     """
     return JSONResponse(
         status_code=501,
         content={
             "planned": True,
-            "message": "Расчёт каско нейросетью пока не реализован — это пункт 1 дорожной карты.",
+            "message": "Расчёт каско скоро появится. Оставьте заявку — сообщим о запуске.",
             "contract": {
                 "method": "POST /api/v1/calculator/casco",
                 "input": ["make", "model", "year", "power_hp", "region", "driver_age", "driver_experience", "accident_free_years"],

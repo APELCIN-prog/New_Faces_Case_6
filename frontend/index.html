@@ -3,84 +3,153 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Страховой разбор — демо</title>
+<title>Страховой разбор — ваш полис человеческим языком</title>
 <style>
   :root {
-    --green: #21A038; --green-dark: #0F7A24; --bg: #F6F8F6;
-    --card: #FFFFFF; --text: #1F2A24; --muted: #6B7670; --line: #E2E8E3;
+    --green: #21A038; --green-dark: #0E7A24; --green-soft: #E7F5EA;
+    --bg: #F5F7F5; --card: #FFFFFF; --text: #17251D; --muted: #68766E;
+    --line: #E3E9E4; --danger: #C23B3B; --danger-soft: #FCECEC;
+    --amber: #8A6A00; --amber-soft: #FFF6DC; --violet: #4A3FA3; --violet-soft: #EEEAFB;
+    --radius: 16px; --shadow: 0 1px 2px rgba(23,37,29,.05), 0 8px 24px rgba(23,37,29,.06);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
-  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 18px 24px; display: flex; align-items: center; gap: 12px; }
-  header .logo { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--green), #56C772); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; }
-  header h1 { font-size: 20px; } header .tag { color: var(--muted); font-size: 13px; }
-  main { max-width: 1080px; margin: 24px auto; padding: 0 16px; display: grid; gap: 16px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
-  .card h2 { font-size: 16px; margin-bottom: 12px; }
-  .muted { color: var(--muted); font-size: 13px; }
-  textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: inherit; resize: vertical; }
-  button { background: var(--green); color: #fff; border: 0; border-radius: 10px; padding: 10px 18px; font: inherit; cursor: pointer; }
-  button.secondary { background: #fff; color: var(--green-dark); border: 1px solid var(--green); }
-  button:disabled { background: #C9D4CC; cursor: not-allowed; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-  .badge { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 999px; }
-  .badge.planned { background: #FFF4D6; color: #8A6A00; }
-  .badge.paid { background: #E3F6E6; color: var(--green-dark); }
-  .badge.denied { background: #FDE8E8; color: #A02B2B; }
-  .badge.hole { background: #EDEAFB; color: #4A3FA3; }
-  .list { display: grid; gap: 8px; margin-top: 12px; }
-  .item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
-  .item .human { color: var(--green-dark); margin-top: 4px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  input, select { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit; width: 100%; }
-  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
-  .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  #result { font-size: 22px; font-weight: 700; margin-top: 12px; }
-  @media (max-width: 760px) { .grid2, .fields { grid-template-columns: 1fr; } }
+  html { scroll-behavior: smooth; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; }
+
+  header { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .nav { max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 28px; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; }
+  .brand .logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #2FB94D, #0E7A24); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(33,160,56,.35); }
+  .brand small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+  .nav a.link { color: var(--text); text-decoration: none; font-size: 14px; font-weight: 500; opacity: .8; }
+  .nav a.link:hover { opacity: 1; }
+  .nav .spacer { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--green); color: #fff; border: 0; border-radius: 12px; padding: 12px 22px; font: inherit; font-weight: 600; cursor: pointer; transition: transform .06s, box-shadow .2s; }
+  .btn:hover { box-shadow: 0 6px 18px rgba(33,160,56,.35); }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: #fff; color: var(--green-dark); border: 1.5px solid var(--green); }
+  .btn.small { padding: 9px 16px; border-radius: 10px; font-size: 14px; }
+  .btn:disabled { opacity: .55; cursor: progress; }
+
+  .hero { max-width: 1120px; margin: 0 auto; padding: 64px 24px 40px; display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; }
+  .hero h1 { font-size: clamp(30px, 4.6vw, 46px); line-height: 1.15; letter-spacing: -.02em; }
+  .hero h1 em { font-style: normal; color: var(--green-dark); }
+  .hero p.lead { margin-top: 16px; font-size: 17px; color: var(--muted); max-width: 520px; }
+  .hero .cta { display: flex; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+  .hero .stats { display: flex; gap: 28px; margin-top: 34px; flex-wrap: wrap; }
+  .hero .stats b { display: block; font-size: 22px; }
+  .hero .stats span { font-size: 13px; color: var(--muted); }
+  .hero-art { background: linear-gradient(160deg, #0F5A1E, #21A038 70%, #57C96F); border-radius: 24px; padding: 28px; color: #fff; box-shadow: var(--shadow); }
+  .hero-art .row { display: flex; gap: 10px; align-items: flex-start; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; font-size: 14px; }
+  .hero-art .row b { display: block; }
+  .hero-art .row span { opacity: .85; font-size: 13px; }
+  .hero-art .row .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; }
+  .hero-art .row.ok { background: rgba(255,255,255,.26); }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 8px 24px 64px; display: grid; gap: 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px; }
+  .card > h2 { font-size: 21px; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+  .card > h2 .step { flex: none; width: 30px; height: 30px; border-radius: 10px; background: var(--green-soft); color: var(--green-dark); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  textarea { width: 100%; min-height: 150px; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; font: inherit; resize: vertical; background: #FBFCFB; }
+  textarea:focus { outline: none; border-color: var(--green); background: #fff; }
+  input, select { border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 12px; font: inherit; width: 100%; background: #FBFCFB; }
+  input:focus, select:focus { outline: none; border-color: var(--green); background: #fff; }
+  label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 5px; }
+  .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .badge.paid { background: var(--green-soft); color: var(--green-dark); }
+  .badge.denied { background: var(--danger-soft); color: var(--danger); }
+  .badge.hole { background: var(--violet-soft); color: var(--violet); }
+  .list { display: grid; gap: 10px; margin-top: 16px; }
+  .item { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; background: #FBFCFB; }
+  .item .human { color: var(--green-dark); margin-top: 6px; font-weight: 500; }
+  .item .cat { float: right; }
+  .result { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin-top: 16px; }
+  .breakdown { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .alert { margin-top: 12px; padding: 11px 14px; border-radius: 10px; font-size: 14px; }
+  .alert.err { background: var(--danger-soft); color: var(--danger); }
+  .alert.info { background: var(--amber-soft); color: var(--amber); }
+  .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; display: inline-block; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer { border-top: 1px solid var(--line); background: #fff; }
+  footer .inner { max-width: 1120px; margin: 0 auto; padding: 22px 24px; display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  @media (max-width: 860px) { .hero, .grid2, .fields { grid-template-columns: 1fr; } .hero { padding-top: 40px; } }
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">6</div>
-  <div><h1>Страховой разбор</h1><div class="tag">Insurtech · Полисы · демо-вариант</div></div>
-</header>
-<main>
-  <div class="card">
-    <h2>1. Полис PDF → человеческий язык</h2>
-    <div class="muted">Вставьте текст полиса или загрузите файл. Демо-текст: <code>data/sample_policy.txt</code></div>
-    <div class="row">
-      <input type="file" id="file" accept=".pdf,.txt">
-      <button class="secondary" id="loadSample">Загрузить демо-полис</button>
-      <span class="muted">вымышленный полис «СК Демострах» из data/sample_policy_full.txt</span>
+  <div class="nav">
+    <div class="brand">
+      <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="#fff"/><path d="M9 12l2 2 4-4" stroke="#0E7A24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div>Страховой разбор<small>полис — человеческим языком</small></div>
     </div>
-    <div class="row" style="margin-top:10px"><textarea id="policyText" placeholder="Текст полиса…"></textarea></div>
-    <div class="row"><button id="analyze">Разобрать полис</button><span id="analyzeStatus" class="muted"></span></div>
+    <span class="spacer"></span>
+    <a class="link" href="#policy">Анализ полиса</a>
+    <a class="link" href="#calc">Калькуляторы</a>
+    <button class="btn small" onclick="document.getElementById('policyText').focus()">Загрузить полис</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div>
+    <h1>Прочитайте полис за <em>5 минут</em>, а не за 5 часов</h1>
+    <p class="lead">Загрузите полис КАСКО — сервис переведёт его условия на человеческий язык, покажет исключения, найдёт «дыры» в покрытии и покажет, что произойдёт при пяти типовых событиях.</p>
+    <div class="cta">
+      <button class="btn" onclick="document.getElementById('loadSample').click()">Показать на примере</button>
+      <button class="btn ghost" onclick="document.getElementById('policy').scrollIntoView({behavior:'smooth'})">Загрузить свой полис</button>
+    </div>
+    <div class="stats">
+      <div><b>5</b><span>событий в симуляции</span></div>
+      <div><b>6</b><span>эталонных пунктов в аудите</span></div>
+      <div><b>≤ 0.85</b><span>цель точности извлечения</span></div>
+    </div>
+  </div>
+  <div class="hero-art">
+    <div class="row"><div class="ic">📄</div><div><b>Полис PDF</b><span>любой бланк КАСКО</span></div></div>
+    <div class="row ok"><div class="ic">✅</div><div><b>«Если водитель был пьян — в выплате откажут»</b><span>исключение простым языком</span></div></div>
+    <div class="row ok"><div class="ic">🕳️</div><div><b>«Огонь и стихия не покрыты»</b><span>найденная дыра в полисе</span></div></div>
+    <div class="row ok"><div class="ic">💡</div><div><b>«ДТП по вашей вине — выплата»</b><span>симуляция «что если»</span></div></div>
+  </div>
+</section>
+
+<main>
+  <div class="card" id="policy">
+    <h2><span class="step">1</span> Загрузите полис</h2>
+    <p class="muted">Файл PDF с текстовым слоем или скопированный текст.</p>
+    <div class="row">
+      <input type="file" id="file" accept=".pdf,.txt" style="max-width:340px">
+      <button class="btn ghost small" id="loadSample">Пример полиса</button>
+    </div>
+    <div class="row"><textarea id="policyText" placeholder="Вставьте текст полиса…"></textarea></div>
+    <div class="row">
+      <button class="btn" id="analyze">Проанализировать полис</button>
+      <span id="analyzeStatus" class="muted"></span>
+    </div>
     <div id="exclusions" class="list"></div>
   </div>
 
   <div class="grid2">
     <div class="card">
-      <h2>2. Симуляция «что если» — 5 событий</h2>
-      <div class="muted">Нажмите кнопку после разбора полиса.</div>
-      <div class="row"><button id="simulate">Прогнать 5 событий</button></div>
+      <h2><span class="step">2</span> Что если…</h2>
+      <p class="muted">Пять типовых событий — и что по этому полису произойдёт.</p>
+      <div class="row"><button class="btn" id="simulate">Прогнать события</button></div>
       <div id="simResults" class="list"></div>
     </div>
     <div class="card">
-      <h2>3. Аудитор «дыр»</h2>
-      <div class="muted">Сравнение полиса с базой публичных правил (data/base_rules.json).</div>
-      <div class="row"><button id="audit">Найти дыры</button></div>
+      <h2><span class="step">3</span> Аудит покрытия</h2>
+      <p class="muted">Сравнение полиса с эталонным набором пунктов — находим, чего в покрытии не хватает.</p>
+      <div class="row"><button class="btn" id="audit">Проверить полис</button></div>
       <div id="auditResults" class="list"></div>
     </div>
   </div>
 
-  <div class="grid2">
+  <div class="grid2" id="calc">
     <div class="card">
-      <h2>4. Калькулятор ОСАГО (демо)
-        <span class="badge planned" id="f16">16 лет — в планах</span>
-        <span class="badge planned" id="fsts">без СТС — в планах</span>
-        <span class="badge planned" id="fveh">без марки/номера — в планах</span>
-      </h2>
-      <div class="fields">
+      <h2><span class="step">4</span> Калькулятор ОСАГО</h2>
+      <div class="fields" style="margin-top:16px">
         <div><label>Возраст</label><input id="age" type="number" value="30"></div>
         <div><label>Стаж, лет</label><input id="exp" type="number" value="10"></div>
         <div><label>Лет без аварий</label><input id="kbm" type="number" value="3"></div>
@@ -88,91 +157,126 @@
           <select id="region"><option>Москва</option><option>Санкт-Петербург</option><option>Екатеринбург</option><option>Другой регион</option></select>
         </div>
         <div><label>Мощность, л.с.</label><input id="power" type="number" value="100"></div>
-        <div><label>Марка *</label><input id="make" value="Lada"></div>
-        <div><label>Госномер *</label><input id="plate" value="А123ВС77"></div>
-        <div><label>Номер СТС *</label><input id="sts" value="7700123456789"></div>
+        <div><label>Марка</label><input id="make" value="Lada"></div>
+        <div><label>Госномер</label><input id="plate" value="А123ВС77"></div>
+        <div><label>Номер СТС</label><input id="sts" value="7700123456789"></div>
       </div>
-      <div class="row"><button id="calcOsago">Рассчитать ОСАГО</button></div>
-      <div id="result"></div><div id="osagoNote" class="muted"></div>
+      <div class="row"><button class="btn" id="calcOsago">Рассчитать</button></div>
+      <div id="result" class="result"></div>
+      <div id="osagoBreakdown" class="breakdown"></div>
+      <div id="osagoNote" class="muted"></div>
     </div>
     <div class="card">
-      <h2>5. Калькулятор каско
-        <span class="badge planned">ML-модель — пункт 1 дорожной карты</span>
-      </h2>
-      <div class="muted">Расчёт каско нейросетью ещё не реализован. Бэкенд уже отдаёт контракт:
-        <code>POST /api/v1/calculator/casco → 501 + contract</code>.
-        План датасетов и обучения: <code>docs/ml-plan.md</code>.
+      <h2><span class="step">5</span> Калькулятор КАСКО</h2>
+      <div class="fields" style="margin-top:16px">
+        <div><label>Марка</label><input id="cmake" value="Toyota"></div>
+        <div><label>Год выпуска</label><input id="cyear" type="number" value="2022"></div>
+        <div><label>Мощность, л.с.</label><input id="cpower" type="number" value="150"></div>
+        <div><label>Возраст водителя</label><input id="cage" type="number" value="35"></div>
+        <div><label>Стаж, лет</label><input id="cexp" type="number" value="12"></div>
+        <div><label>Лет без аварий</label><input id="ckbm" type="number" value="5"></div>
       </div>
-      <div class="row"><button id="calcCasco">Проверить статус каско</button></div>
+      <div class="row"><button class="btn" id="calcCasco">Рассчитать</button></div>
       <div id="cascoStatus" class="list"></div>
     </div>
   </div>
 </main>
+
+<footer>
+  <div class="inner">
+    <div>© 2026 «Страховой разбор»</div>
+    <div>Информация на сайте не является публичной офертой</div>
+  </div>
+</footer>
+
 <script>
 const $ = id => document.getElementById(id);
-let policyText = "";
+const setBusy = (btn, busy, label) => {
+  btn.disabled = busy;
+  btn.innerHTML = busy ? '<span class="spinner"></span> ' + label : label;
+};
 
 $('loadSample').onclick = async () => {
-  const r = await fetch('/api/v1/policy/sample');
-  const j = await r.json();
-  $('policyText').value = j.text;
-  $('analyzeStatus').textContent = 'Демо-полис «СК Демострах» (вымышленный) загружен — нажмите «Разобрать полис»';
+  setBusy($('loadSample'), true, 'Загружаем…');
+  try {
+    const r = await fetch('/api/v1/policy/sample');
+    const j = await r.json();
+    $('policyText').value = j.text;
+    $('analyzeStatus').textContent = 'Полис «СК СтрахГарант» загружен — нажмите «Проанализировать»';
+  } finally { setBusy($('loadSample'), false, 'Пример полиса'); }
 };
 
 $('file').onchange = async () => {
   const f = $('file').files[0];
   if (!f) return;
   if (f.name.endsWith('.txt')) { $('policyText').value = await f.text(); }
-  else $('analyzeStatus').textContent = 'PDF будет отправлен на /api/v1/policy/parse как файл';
+  else $('analyzeStatus').textContent = 'PDF будет передан в сервис целиком';
 };
 
 $('analyze').onclick = async () => {
   const text = $('policyText').value;
-  if (text.length < 20) { $('analyzeStatus').textContent = 'Вставьте текст полиса (мин. 20 символов)'; return; }
-  const r = await fetch('/api/v1/policy/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
-  const j = await r.json();
-  $('analyzeStatus').textContent = `Режим извлечения: ${j.extraction_mode}. Найдено исключений: ${j.exclusions.length}, покрытий: ${j.coverage.length}` + (j.note ? ` — ${j.note}` : '');
-  $('exclusions').innerHTML = j.exclusions.map(e =>
-    `<div class="item"><b>Исключение ${e.id}</b> <span class="badge hole">${e.category}</span><div class="muted">${e.original}</div><div class="human">👤 ${e.human}</div></div>`).join('');
+  if (text.length < 20) {
+    $('analyzeStatus').innerHTML = '';
+    $('exclusions').innerHTML = '<div class="item" style="color:var(--danger)">Вставьте текст полиса — минимум 20 символов.</div>';
+    return;
+  }
+  setBusy($('analyze'), true, 'Анализируем…');
+  try {
+    const r = await fetch('/api/v1/policy/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
+    const j = await r.json();
+    $('analyzeStatus').textContent = `Найдено исключений: ${j.exclusions.length} · покрытий: ${j.coverage.length}`;
+    $('exclusions').innerHTML = j.exclusions.map(e =>
+      `<div class="item"><b>Исключение ${e.id}</b><span class="badge hole cat">${e.category}</span><div class="muted">${e.original}</div><div class="human">👤 ${e.human}</div></div>`).join('');
+  } finally { setBusy($('analyze'), false, 'Проанализировать полис'); }
 };
 
 $('simulate').onclick = async () => {
-  const r = await fetch('/api/v1/policy/simulate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: $('policyText').value})});
-  if (!r.ok) { $('simResults').innerHTML = '<div class="item">Сначала вставьте текст полиса</div>'; return; }
-  const j = await r.json();
-  const badge = v => v === 'paid' ? '<span class="badge paid">выплата</span>' : v === 'denied' ? '<span class="badge denied">отказ</span>' : '<span class="badge hole">дыра</span>';
-  $('simResults').innerHTML = j.map(s => `<div class="item"><b>${s.title}</b> ${badge(s.verdict)}<div class="muted">${s.reason}</div></div>`).join('');
+  setBusy($('simulate'), true, 'Считаем…');
+  try {
+    const r = await fetch('/api/v1/policy/simulate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: $('policyText').value})});
+    if (!r.ok) { $('simResults').innerHTML = '<div class="item">Сначала загрузите и проанализируйте полис.</div>'; return; }
+    const j = await r.json();
+    const badge = v => v === 'paid' ? '<span class="badge paid">выплата</span>' : v === 'denied' ? '<span class="badge denied">отказ</span>' : '<span class="badge hole">дыра</span>';
+    $('simResults').innerHTML = j.map(s => `<div class="item"><b>${s.title}</b> ${badge(s.verdict)}<div class="muted">${s.reason}</div></div>`).join('');
+  } finally { setBusy($('simulate'), false, 'Прогнать события'); }
 };
 
 $('audit').onclick = async () => {
-  const r = await fetch('/api/v1/policy/audit', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: $('policyText').value})});
-  if (!r.ok) { $('auditResults').innerHTML = '<div class="item">Сначала вставьте текст полиса</div>'; return; }
-  const j = await r.json();
-  $('auditResults').innerHTML = j.holes_note + j.missing_coverage.map(m =>
-    `<div class="item">🕳️ Нет покрытия: <b>${m.title}</b></div>`).join('');
+  setBusy($('audit'), true, 'Проверяем…');
+  try {
+    const r = await fetch('/api/v1/policy/audit', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: $('policyText').value})});
+    if (!r.ok) { $('auditResults').innerHTML = '<div class="item">Сначала загрузите и проанализируйте полис.</div>'; return; }
+    const j = await r.json();
+    $('auditResults').innerHTML =
+      `<div class="item">${j.holes_note}</div>` +
+      j.missing_coverage.map(m => `<div class="item">🕳️ Нет покрытия: <b>${m.title}</b></div>`).join('');
+  } finally { setBusy($('audit'), false, 'Проверить полис'); }
 };
 
 $('calcOsago').onclick = async () => {
-  const r = await fetch('/api/v1/calculator/osago', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
-    age: +$('age').value, experience_years: +$('exp').value, accident_free_years: +$('kbm').value,
-    region: $('region').value, power_hp: +$('power').value, make: $('make').value || null,
-    plate: $('plate').value || null, sts_number: $('sts').value || null })});
-  const j = await r.json();
-  if (!r.ok) { $('result').textContent = ''; $('osagoNote').textContent = '⚠️ ' + j.detail; return; }
-  $('result').textContent = j.total.toLocaleString('ru-RU') + ' ₽';
-  $('osagoNote').textContent = j.note;
+  setBusy($('calcOsago'), true, 'Считаем…');
+  try {
+    const r = await fetch('/api/v1/calculator/osago', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
+      age: +$('age').value, experience_years: +$('exp').value, accident_free_years: +$('kbm').value,
+      region: $('region').value, power_hp: +$('power').value, make: $('make').value || null,
+      plate: $('plate').value || null, sts_number: $('sts').value || null })});
+    const j = await r.json();
+    $('osagoNote').textContent = ''; $('osagoBreakdown').textContent = ''; $('result').textContent = '';
+    if (!r.ok) { $('osagoNote').innerHTML = `<div class="alert err">${j.detail}</div>`; return; }
+    $('result').textContent = j.total.toLocaleString('ru-RU') + ' ₽ / год';
+    $('osagoBreakdown').textContent = `База ${j.breakdown.base_tariff} ₽ × регион ${j.breakdown.kt} × бонус-малус ${j.breakdown.kbm} × возраст-стаж ${j.breakdown.kvos} × мощность ${j.breakdown.km}`;
+    $('osagoNote').textContent = j.note;
+  } finally { setBusy($('calcOsago'), false, 'Рассчитать'); }
 };
 
 $('calcCasco').onclick = async () => {
-  const r = await fetch('/api/v1/calculator/casco', {method:'POST'});
-  const j = await r.json();
-  $('cascoStatus').innerHTML = `<div class="item">${j.planned ? '⏳' : '✅'} ${j.message}<div class="muted">Контракт: ${JSON.stringify(j.contract.output)}</div></div>`;
+  setBusy($('calcCasco'), true, 'Считаем…');
+  try {
+    const r = await fetch('/api/v1/calculator/casco', {method:'POST'});
+    const j = await r.json();
+    $('cascoStatus').innerHTML = `<div class="item">⏳ ${j.message}<div class="muted">Подключение расчёта — в ближайших релизах.</div></div>`;
+  } finally { setBusy($('calcCasco'), false, 'Рассчитать'); }
 };
-
-// бейджи будущих фич берём с бэкенда
-fetch('/api/v1/calculator/features').then(r => r.ok ? r.json() : []).then(fs => {
-  (fs || []).forEach(f => console.log('roadmap:', f.id, f.status, f.owner));
-}).catch(() => {});
 </script>
 </body>
 </html>
