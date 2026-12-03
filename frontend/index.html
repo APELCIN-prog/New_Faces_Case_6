@@ -51,6 +51,7 @@
     <div class="row">
       <input type="file" id="file" accept=".pdf,.txt">
       <button class="secondary" id="loadSample">Загрузить демо-полис</button>
+      <span class="muted">вымышленный полис «СК Демострах» из data/sample_policy_full.txt</span>
     </div>
     <div class="row" style="margin-top:10px"><textarea id="policyText" placeholder="Текст полиса…"></textarea></div>
     <div class="row"><button id="analyze">Разобрать полис</button><span id="analyzeStatus" class="muted"></span></div>
@@ -112,12 +113,10 @@ const $ = id => document.getElementById(id);
 let policyText = "";
 
 $('loadSample').onclick = async () => {
-  const r = await fetch('/api/v1/policy/parse', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-    body: 'text=' + encodeURIComponent('Страховая компания покрывает повреждения транспортного средства при ДТП, а также угон и хищение автомобиля. Страховым случаем признаётся повреждение автомобиля в результате ДТП, стихийного бедствия, пожара или угона. Не является страховым случаем повреждение, полученное, если за рулём находился водитель в состоянии алкогольного опьянения. Не покрывает страховая компания повреждения стеклянных элементов, фар и зеркал, полученные без ДТП. Исключается из покрытия ущерб, полученный при участии транспортного средства в гонках, соревнованиях или на треке. Страховая компания не возмещает ущерб, если транспортное средство прошло неофициальный ремонт до наступления события.')});
+  const r = await fetch('/api/v1/policy/sample');
   const j = await r.json();
-  $('policyText').value = j.text_preview + '…';
-  policyText = null; // подсказка: полный текст берём из textarea
-  $('analyzeStatus').textContent = 'Демо-полис загружен в редактор — дополните его полным текстом из data/sample_policy.txt';
+  $('policyText').value = j.text;
+  $('analyzeStatus').textContent = 'Демо-полис «СК Демострах» (вымышленный) загружен — нажмите «Разобрать полис»';
 };
 
 $('file').onchange = async () => {
