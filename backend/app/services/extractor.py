@@ -42,6 +42,57 @@ CATEGORY_RULES: List[Tuple[str, List[str]]] = [
 ]
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+_HYPHEN_WRAP = re.compile(r"([а-яёa-z])-\s*\n\s*([а-яёa-z])", re.IGNORECASE)
+_MULTI_SPACE = re.compile(r"[ \t]{2,}")
+_LIST_ITEM_START = re.compile(r"^(?:\d+(?:\.\d+)*[.)]|[-•–—*]|[а-яa-z]\))\s+", re.IGNORECASE)
+_CLAUSE_END = (".", "!", "?", ";", ":")
+
+
+def _is_heading_line(line: str) -> bool:
+    letters = [ch for ch in line if ch.isalpha()]
+    return bool(letters) and all(ch.isupper() for ch in letters)
+
+
+def normalize_policy_text(text: str) -> str:
+    """Нормализует артефакты pypdf: мягкие переносы, разорванные дефисом слова и строки внутри абзаца."""
+    cleaned = (
+        text.replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\u00ad", "")
+        .replace("\u00a0", " ")
+    )
+    cleaned = _HYPHEN_WRAP.sub(
+        lambda m: (
+            f"{m.group(1)}{m.group(2)}"
+            if m.group(2).islower()
+            else f"{m.group(1)}-{m.group(2)}"
+        ),
+        cleaned,
+    )
+
+    merged_lines: List[str] = []
+    for raw_line in cleaned.split("\n"):
+        line = _MULTI_SPACE.sub(" ", raw_line).strip()
+        if not line:
+            if merged_lines and merged_lines[-1] != "":
+                merged_lines.append("")
+            continue
+
+        if (
+            merged_lines
+            and merged_lines[-1] != ""
+            and not merged_lines[-1].endswith(_CLAUSE_END)
+            and not _is_heading_line(merged_lines[-1])
+            and not _is_heading_line(line)
+            and not _LIST_ITEM_START.match(line)
+        ):
+            merged_lines[-1] = f"{merged_lines[-1]} {line}"
+        else:
+            merged_lines.append(line)
+
+    while merged_lines and merged_lines[-1] == "":
+        merged_lines.pop()
+    return "\n".join(merged_lines)
 
 
 def _find_category(sentence_low: str) -> str:
@@ -52,26 +103,14 @@ def _find_category(sentence_low: str) -> str:
     return "other"
 
 
-_LINE_WRAP_START = re.compile(r"^[а-яё0-9«(]")
-
-
 def split_sentences(text: str) -> List[str]:
-    """Сначала делим по строкам, склеивая PDF-переносы, потом по предложениям.
-
-    Строка считается продолжением предыдущей, если начинается со
-    строчной буквы — в распознанном PDF именно так выглядит перенос
-    длинного предложения. Заголовки секций (КАПС, «7.») и новые
-    абзацы с заглавной не склеиваются.
-    """
-    raw_lines = [l.strip() for l in text.splitlines() if l.strip()]
-    merged: List[str] = []
-    for line in raw_lines:
-        if merged and _LINE_WRAP_START.match(line):
-            merged[-1] += " " + line
-        else:
-            merged.append(line)
+    """Сначала нормализуем переносы PDF и делим по строкам, затем по предложениям."""
+    normalized = normalize_policy_text(text)
     parts: List[str] = []
-    for line in merged:
+    for line in normalized.splitlines():
+        line = line.strip()
+        if not line:
+            continue
         parts.extend(s.strip() for s in _SENTENCE_SPLIT.split(line) if s.strip())
     return parts
 

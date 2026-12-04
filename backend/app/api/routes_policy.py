@@ -95,7 +95,7 @@ async def _read_uploaded_text(file: UploadFile) -> str:
                 detail="Не удалось прочитать PDF-файл: документ повреждён или имеет неверный формат",
             ) from exc
 
-        extracted = "\n".join(pages).strip()
+        extracted = extractor.normalize_policy_text("\n".join(pages))
         if len(extracted) < 20:
             raise HTTPException(
                 status_code=422,
