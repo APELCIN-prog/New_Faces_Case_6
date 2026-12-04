@@ -121,3 +121,46 @@ def test_parse_oversized_file_returns_413(monkeypatch):
         files={"file": ("big.txt", b"A" * 100, "text/plain")},
     )
     assert r.status_code == 413
+
+
+def test_wrapped_pdf_text_matches_clean_txt_extraction():
+    from app.services import extractor
+
+    clean_txt = (
+        "1. ПРЕДМЕТ СТРАХОВАНИЯ\n"
+        "Страховая компания покрывает повреждения транспортного средства при ДТП.\n\n"
+        "2. ИСКЛЮЧЕНИЯ ИЗ ПОКРЫТИЯ\n"
+        "4.1. Не является страховым случаем повреждение, полученное, если за рулём находился водитель в состоянии алкогольного опьянения.\n"
+        "- Не покрывает страховая компания повреждения стеклянных элементов, фар и зеркал, полученные без ДТП."
+    )
+    broken_pdf_like = (
+        "1. ПРЕДМЕТ СТРАХОВАНИЯ\n"
+        "Страховая компания покры-\u00ad\n"
+        "вает повреждения\u00a0транспортного   средства\n"
+        "при ДТП.\n\n"
+        "2. ИСКЛЮЧЕНИЯ ИЗ ПОКРЫТИЯ\n"
+        "4.1. Не является страховым случаем повреждение,\n"
+        "полученное, если за рулём находи-\n"
+        "лся водитель в состоянии алкогольного\n"
+        "опьянения.\n"
+        "- Не покрывает страховая компания повреждения стеклянных\n"
+        "элементов, фар и зеркал, полученные без ДТП."
+    )
+
+    assert extractor.extract_coverage(broken_pdf_like) == extractor.extract_coverage(clean_txt)
+    broken_excl = [(e["category"], e["original"]) for e in extractor.extract_exclusions(broken_pdf_like)]
+    clean_excl = [(e["category"], e["original"]) for e in extractor.extract_exclusions(clean_txt)]
+    assert broken_excl == clean_excl
+
+
+def test_parse_pdf_normalizes_hyphen_wraps():
+    pdf_bytes = make_pdf_bytes(
+        "Insurance policy CASCO SG-2026.\nCoverage includes crash dam-\nage and vehicle theft."
+    )
+    r = client.post(
+        "/api/v1/policy/parse",
+        files={"file": ("wrapped.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert r.status_code == 200
+    assert "crash damage and vehicle theft." in r.json()["text_preview"]
+
