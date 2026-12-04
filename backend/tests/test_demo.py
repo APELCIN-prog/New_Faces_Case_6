@@ -169,3 +169,22 @@ def test_simulate_and_audit_fall_back_when_gigachat_fails(monkeypatch):
     missing = {m["category"] for m in audit_resp.json()["missing_coverage"]}
     assert "tow" in missing
 
+
+def test_json_endpoints_enforce_200k_limit_and_non_blank_text():
+    too_long = "А" * 200_001
+    for path in ("/api/v1/policy/analyze", "/api/v1/policy/simulate", "/api/v1/policy/audit"):
+        r_long = client.post(path, json={"text": too_long})
+        assert r_long.status_code == 422
+
+        r_blank = client.post(path, json={"text": " " * 35})
+        assert r_blank.status_code == 422
+
+
+def test_simulate_rejects_unknown_event_key():
+    r = client.post(
+        "/api/v1/policy/simulate",
+        json={"text": SAMPLE, "event_key": "meteorite_strike"},
+    )
+    assert r.status_code == 422
+
+
