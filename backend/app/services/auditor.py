@@ -4,7 +4,7 @@
 """
 import json
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 BASE_RULES_PATH = Path(__file__).resolve().parents[3] / "data" / "base_rules.json"
 
@@ -14,12 +14,17 @@ def load_base_rules() -> Dict:
         return json.load(f)
 
 
-def audit_policy(text: str, product: str = "casco") -> Dict:
+def audit_policy(
+    text: str,
+    product: str = "casco",
+    coverage: Optional[List[Dict]] = None,
+) -> Dict:
     from app.services.extractor import extract_coverage
 
     base = load_base_rules()
     standard = base[product]["standard_coverage"]
-    have = {c["category"] for c in extract_coverage(text)}
+    coverage_items = coverage if coverage is not None else extract_coverage(text)
+    have = {c["category"] for c in coverage_items}
 
     missing: List[Dict] = []
     for item in standard:

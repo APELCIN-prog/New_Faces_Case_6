@@ -114,3 +114,58 @@ def test_analyze_falls_back_when_gigachat_fails(monkeypatch):
     body = r.json()
     assert body["extraction_mode"] == "rules"
     assert "фолбэк" in body["note"]
+
+
+def test_simulate_and_audit_use_llm_extraction_when_enabled(monkeypatch):
+    from app.services import gigachat as gigachat_module
+
+    llm_payload = json.dumps(
+        {
+            "coverage": [{"category": "nature", "title": "Стихийные бедствия"}],
+            "exclusions": [
+                {
+                    "original": "Хищение исключено дополнительным соглашением",
+                    "category": "theft",
+                    "human": "При угоне выплаты не будет.",
+                }
+            ],
+        },
+        ensure_ascii=False,
+    )
+    monkeypatch.setattr(gigachat_module.gigachat, "enabled", True)
+    monkeypatch.setattr(gigachat_module.gigachat, "chat", lambda *a, **kw: llm_payload)
+
+    sim_resp = client.post("/api/v1/policy/simulate", json={"text": SAMPLE})
+    assert sim_resp.status_code == 200
+    verdicts = {res["event_key"]: res["verdict"] for res in sim_resp.json()}
+    assert verdicts["nature"] == "paid"
+    assert verdicts["theft"] == "denied"
+
+    audit_resp = client.post("/api/v1/policy/audit", json={"text": SAMPLE})
+    assert audit_resp.status_code == 200
+    missing = {m["category"] for m in audit_resp.json()["missing_coverage"]}
+    assert "nature" not in missing
+    assert "damage" in missing
+
+
+def test_simulate_and_audit_fall_back_when_gigachat_fails(monkeypatch):
+    from app.services import gigachat as gigachat_module
+
+    monkeypatch.setattr(gigachat_module.gigachat, "enabled", True)
+    monkeypatch.setattr(
+        gigachat_module.gigachat,
+        "chat",
+        lambda *a, **kw: (_ for _ in ()).throw(gigachat_module.GigaChatError("HTTP 503")),
+    )
+
+    sim_resp = client.post("/api/v1/policy/simulate", json={"text": SAMPLE})
+    assert sim_resp.status_code == 200
+    verdicts = {res["event_key"]: res["verdict"] for res in sim_resp.json()}
+    assert verdicts["crash_at_fault"] == "paid"
+    assert verdicts["nature"] == "hole"
+
+    audit_resp = client.post("/api/v1/policy/audit", json={"text": SAMPLE})
+    assert audit_resp.status_code == 200
+    missing = {m["category"] for m in audit_resp.json()["missing_coverage"]}
+    assert "tow" in missing
+
