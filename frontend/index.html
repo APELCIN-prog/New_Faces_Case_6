@@ -170,16 +170,45 @@ $('loadSample').onclick = async () => {
   } finally { setBusy($('loadSample'), false, 'Пример полиса'); }
 };
 
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const formatError = j => {
+  if (!j) return 'Не удалось обработать запрос.';
+  if (typeof j.detail === 'string') return j.detail;
+  if (Array.isArray(j.detail) && j.detail.length) return j.detail.map(d => d.msg || JSON.stringify(d)).join('; ');
+  return 'Ошибка запроса к сервису.';
+};
+
 $('file').onchange = async () => {
   const f = $('file').files[0];
   if (!f) return;
-  if (f.name.endsWith('.txt')) { $('policyText').value = await f.text(); }
-  else $('analyzeStatus').textContent = 'PDF будет передан в сервис целиком';
+  const form = new FormData();
+  form.append('file', f);
+  setBusy($('analyze'), true, 'Читаем файл…');
+  $('analyzeStatus').textContent = `Распознаём файл «${f.name}»…`;
+  $('exclusions').innerHTML = '';
+  try {
+    const r = await fetch('/api/v1/policy/parse', {method: 'POST', body: form});
+    const j = await r.json().catch(() => null);
+    if (!r.ok) {
+      $('analyzeStatus').textContent = '';
+      $('exclusions').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(j))}</div>`;
+      $('file').value = '';
+      return;
+    }
+    $('policyText').value = j.text || '';
+    $('analyzeStatus').textContent = `Файл «${f.name}» распознан (${j.chars} симв., ${j.sentences} предл.) — нажмите «Проанализировать полис»`;
+  } catch (err) {
+    $('analyzeStatus').textContent = '';
+    $('exclusions').innerHTML = '<div class="item" style="color:var(--danger)">Не удалось отправить файл на разбор. Проверьте, что сервер запущен.</div>';
+    $('file').value = '';
+  } finally {
+    setBusy($('analyze'), false, 'Проанализировать полис');
+  }
 };
 
 $('analyze').onclick = async () => {
   const text = $('policyText').value;
-  if (text.length < 20) {
+  if (text.trim().length < 20) {
     $('analyzeStatus').innerHTML = '';
     $('exclusions').innerHTML = '<div class="item" style="color:var(--danger)">Вставьте текст полиса — минимум 20 символов.</div>';
     return;
@@ -187,10 +216,17 @@ $('analyze').onclick = async () => {
   setBusy($('analyze'), true, 'Анализируем…');
   try {
     const r = await fetch('/api/v1/policy/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
-    const j = await r.json();
-    $('analyzeStatus').textContent = `Найдено исключений: ${j.exclusions.length} · покрытий: ${j.coverage.length}`;
+    const j = await r.json().catch(() => null);
+    if (!r.ok) {
+      $('analyzeStatus').textContent = '';
+      $('exclusions').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(j))}</div>`;
+      return;
+    }
+    const modeLabel = j.extraction_mode === 'llm' ? 'режим: GigaChat' : 'режим: базовые правила';
+    const noteSuffix = j.note ? ` · ${j.note}` : '';
+    $('analyzeStatus').textContent = `Найдено исключений: ${j.exclusions.length} · покрытий: ${j.coverage.length} (${modeLabel}${noteSuffix})`;
     $('exclusions').innerHTML = j.exclusions.map(e =>
-      `<div class="item"><b>Исключение ${e.id}</b><span class="badge hole cat">${e.category}</span><div class="muted">${e.original}</div><div class="human">👤 ${e.human}</div></div>`).join('');
+      `<div class="item"><b>Исключение ${e.id}</b><span class="badge hole cat">${esc(e.category)}</span><div class="muted">${esc(e.original)}</div><div class="human">👤 ${esc(e.human)}</div></div>`).join('');
   } finally { setBusy($('analyze'), false, 'Проанализировать полис'); }
 };
 

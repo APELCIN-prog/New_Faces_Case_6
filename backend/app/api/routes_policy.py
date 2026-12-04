@@ -118,8 +118,12 @@ async def parse_policy(
     if len(content) > MAX_TEXT_LEN:
         raise HTTPException(status_code=413, detail="Полис слишком большой для демо (лимит 200 000 символов)")
     sentences = extractor.split_sentences(content)
-    # TODO(@sync: Глеб — уточнить, нужно ли добавить полное поле text в ответ /policy/parse, чтобы фронт подставлял распознанный PDF в textarea перед вызовом /analyze)
-    return {"chars": len(content), "sentences": len(sentences), "text_preview": content[:400]}
+    return {
+        "chars": len(content),
+        "sentences": len(sentences),
+        "text_preview": content[:400],
+        "text": content,
+    }
 
 
 def _extract_policy_terms(text: str) -> Tuple[Dict, str, str]:
