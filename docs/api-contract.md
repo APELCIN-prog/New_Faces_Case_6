@@ -8,7 +8,7 @@
 |---|---|---|---|
 | GET | `/health` | — | `{status, demo_mode, extraction_mode}` |
 | GET | `/policy/sample` | — | `{text}` |
-| POST | `/policy/parse` | multipart `file` (PDF/TXT, ≤ 10 МБ) **или** form `text` (20..200 000 симв.) | `{chars, sentences, text_preview}` |
+| POST | `/policy/parse` | multipart `file` (PDF/TXT, ≤ 10 МБ) **или** form `text` (20..200 000 симв.) | `{chars, sentences, text_preview, text}` |
 | POST | `/policy/analyze` | `{text}` (20..200 000 симв.) | `{coverage[], exclusions[{id, original, category, human}], extraction_mode: rules\|llm, note}` |
 | POST | `/policy/simulate` | `{text, event_key?}` (20..200 000 симв.) | `1..5 × {event_key, title, verdict: paid\|denied\|hole, reason}` |
 | POST | `/policy/audit` | `{text}` (20..200 000 симв.) | `{missing_coverage[{category, title}], holes_note}` |

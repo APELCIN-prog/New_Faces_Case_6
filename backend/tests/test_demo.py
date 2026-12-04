@@ -244,3 +244,22 @@ def test_simulate_rejects_unknown_event_key():
     assert r.status_code == 422
 
 
+def test_dotenv_loader_populates_missing_vars_without_overriding(tmp_path, monkeypatch):
+    import os
+    from app.config import _load_dotenv
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "# comment\nTEST_GIGACHAT_DUMMY='from_dotenv'\nTEST_EXISTING_VAR=from_dotenv\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("TEST_GIGACHAT_DUMMY", raising=False)
+    monkeypatch.setenv("TEST_EXISTING_VAR", "from_os")
+
+    _load_dotenv(env_file)
+
+    assert os.environ["TEST_GIGACHAT_DUMMY"] == "from_dotenv"
+    assert os.environ["TEST_EXISTING_VAR"] == "from_os"
+
+
+

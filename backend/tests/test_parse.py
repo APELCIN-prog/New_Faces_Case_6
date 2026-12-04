@@ -69,13 +69,15 @@ def test_parse_valid_pdf_upload():
     assert body["chars"] >= 50
     assert body["sentences"] >= 2
     assert "Insurance policy CASCO" in body["text_preview"]
+    assert body["text"] == "Insurance policy CASCO SG-2026. Coverage includes crash damage and theft."
 
 
 def test_parse_valid_txt_upload():
-    txt_bytes = (
+    raw_txt = (
         "Страховая компания покрывает повреждения автомобиля при ДТП. "
         "Угон признаётся страховым случаем."
-    ).encode("utf-8")
+    )
+    txt_bytes = raw_txt.encode("utf-8")
     r = client.post(
         "/api/v1/policy/parse",
         files={"file": ("policy.txt", txt_bytes, "text/plain")},
@@ -84,6 +86,7 @@ def test_parse_valid_txt_upload():
     body = r.json()
     assert body["chars"] > 40
     assert body["sentences"] == 2
+    assert body["text"] == raw_txt
 
 
 def test_parse_scan_pdf_without_text_layer_returns_ocr_hint():
