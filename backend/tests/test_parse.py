@@ -1,6 +1,8 @@
-"""Тесты загрузки и парсинга полисов (/api/v1/policy/parse)."""
+"""Тесты загрузки, парсинга и краевых сценариев анализа полисов."""
 import io
+import time
 
+import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
@@ -163,4 +165,119 @@ def test_parse_pdf_normalizes_hyphen_wraps():
     )
     assert r.status_code == 200
     assert "crash damage and vehicle theft." in r.json()["text_preview"]
+
+
+def test_parse_cp1251_txt_upload():
+    cp1251_bytes = (
+        "Страховая компания покрывает повреждения автомобиля при ДТП и угон."
+    ).encode("cp1251")
+    r = client.post(
+        "/api/v1/policy/parse",
+        files={"file": ("win1251.txt", cp1251_bytes, "text/plain")},
+    )
+    assert r.status_code == 200
+    assert "Страховая компания покрывает" in r.json()["text_preview"]
+
+
+def test_parse_encrypted_pdf_returns_422():
+    writer = PdfWriter()
+    writer.add_blank_page(width=595, height=842)
+    writer.encrypt("user-secret", algorithm="RC4-128")
+    buf = io.BytesIO()
+    writer.write(buf)
+
+    r = client.post(
+        "/api/v1/policy/parse",
+        files={"file": ("locked.pdf", buf.getvalue(), "application/pdf")},
+    )
+    assert r.status_code == 422
+    assert "паролем" in r.json()["detail"]
+
+
+def test_parse_form_text_and_boundary_errors():
+    r_missing = client.post("/api/v1/policy/parse")
+    assert r_missing.status_code == 422
+
+    r_empty_file = client.post(
+        "/api/v1/policy/parse",
+        files={"file": ("empty.txt", b"", "text/plain")},
+    )
+    assert r_empty_file.status_code == 422
+
+    r_short = client.post("/api/v1/policy/parse", data={"text": "коротко"})
+    assert r_short.status_code == 422
+
+    r_over_ascii = client.post("/api/v1/policy/parse", data={"text": "B" * 200_001})
+    assert r_over_ascii.status_code == 413
+
+    r_over_file = client.post(
+        "/api/v1/policy/parse",
+        files={"file": ("over200k.txt", ("Б" * 200_001).encode("utf-8"), "text/plain")},
+    )
+    assert r_over_file.status_code == 413
+
+    # URL-encoded кириллица > 1 МБ отсекается лимитом Starlette Form (400) до роута, без 500
+    r_over_urlencoded = client.post("/api/v1/policy/parse", data={"text": "Б" * 200_001})
+    assert r_over_urlencoded.status_code in (400, 413)
+
+    r_ok = client.post(
+        "/api/v1/policy/parse",
+        data={"text": "Страховая компания покрывает повреждения автомобиля при ДТП."},
+    )
+    assert r_ok.status_code == 200
+    assert r_ok.json()["sentences"] == 1
+
+
+@pytest.mark.parametrize(
+    "event_key",
+    ["crash_at_fault", "theft", "nature", "drunk_crash", "glass_no_crash"],
+)
+def test_simulate_single_event_filter(event_key):
+    text = (
+        "Страховая компания покрывает повреждения автомобиля при ДТП. "
+        "Не является страховым случаем управление в состоянии опьянения."
+    )
+    r = client.post(
+        "/api/v1/policy/simulate",
+        json={"text": text, "event_key": event_key},
+    )
+    assert r.status_code == 200
+    items = r.json()
+    assert len(items) == 1
+    assert items[0]["event_key"] == event_key
+
+
+def test_analyze_falls_back_when_llm_returns_non_json(monkeypatch):
+    from app.services import gigachat as gigachat_module
+
+    monkeypatch.setattr(gigachat_module.gigachat, "enabled", True)
+    monkeypatch.setattr(
+        gigachat_module.gigachat,
+        "chat",
+        lambda *a, **kw: "Извините, не могу разобрать документ в формате JSON.",
+    )
+    text = (
+        "Страховая компания покрывает повреждения при ДТП. "
+        "Не покрывает повреждения стекол и фар без ДТП."
+    )
+    r = client.post("/api/v1/policy/analyze", json={"text": text})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["extraction_mode"] == "rules"
+    assert "ValueError" in body["note"]
+    assert {e["category"] for e in body["exclusions"]} == {"glass"}
+
+
+def test_rule_based_analyze_meets_2s_sla_up_to_200k():
+    chunk = (
+        "Страховая компания покрывает повреждения транспортного средства при ДТП. "
+        "Не является страховым случаем управление в состоянии алкогольного опьянения.\n"
+    )
+    large_policy = (chunk * 1200)[:195_000]
+    started = time.perf_counter()
+    r = client.post("/api/v1/policy/analyze", json={"text": large_policy})
+    elapsed = time.perf_counter() - started
+    assert r.status_code == 200
+    assert elapsed < 2.0
+
 
