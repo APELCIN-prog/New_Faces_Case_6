@@ -1,5 +1,5 @@
 """Симуляция «что если» по 5 событиям (валидация кейса: совпадение с разметкой ≥ 80%)."""
-from typing import List
+from typing import Dict, List, Optional
 
 from app.services.extractor import extract_coverage, extract_exclusions
 from app.services.translator import COVERAGE_TITLES
@@ -13,18 +13,25 @@ EVENTS = [
 ]
 
 
-def simulate(text: str, event_key: str = None) -> List[dict]:
-    coverage = {c["category"] for c in extract_coverage(text)}
-    exclusions = {e["category"] for e in extract_exclusions(text)}
+def simulate(
+    text: str,
+    event_key: Optional[str] = None,
+    coverage: Optional[List[Dict]] = None,
+    exclusions: Optional[List[Dict]] = None,
+) -> List[dict]:
+    coverage_items = coverage if coverage is not None else extract_coverage(text)
+    exclusion_items = exclusions if exclusions is not None else extract_exclusions(text)
+    coverage_cats = {c["category"] for c in coverage_items}
+    exclusion_cats = {e["category"] for e in exclusion_items}
     events = EVENTS if event_key is None else [e for e in EVENTS if e["key"] == event_key]
 
     results: List[dict] = []
     for event in events:
         category = event["category"]
-        if category in exclusions:
+        if category in exclusion_cats:
             verdict = "denied"
             reason = f"Полис исключает это событие ({COVERAGE_TITLES.get(category, category)})."
-        elif category in coverage:
+        elif category in coverage_cats:
             verdict = "paid"
             reason = f"Покрытие «{COVERAGE_TITLES.get(category, category)}» есть в полисе."
         else:

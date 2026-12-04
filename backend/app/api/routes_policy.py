@@ -1,7 +1,7 @@
 """Роуты разбора полиса: parse → analyze → simulate / audit."""
 import io
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
@@ -135,6 +135,26 @@ async def parse_policy(
     }
 
 
+def _extract_policy_terms(text: str) -> Tuple[Dict, str, str]:
+    """Единая точка извлечения покрытий и исключений (LLM с детерминированным фолбэком)."""
+    note = ""
+    analysis: Optional[Dict] = None
+    mode = extraction_mode()
+    if mode == "llm":
+        try:
+            # @security-review: Саня — в LLM-режиме срез текста полиса отправляется в GigaChat API
+            analysis = extract_with_llm(text)
+        except (GigaChatError, ValueError, KeyError, TypeError) as exc:
+            note = f"GigaChat недоступен ({type(exc).__name__}) — использован rule-based фолбэк"
+    if analysis is None:
+        mode = "rules"
+        analysis = {
+            "coverage": extractor.extract_coverage(text),
+            "exclusions": extractor.extract_exclusions(text),
+        }
+    return analysis, mode, note
+
+
 @router.post("/analyze", response_model=PolicyAnalysis)
 async def analyze_policy(payload: PolicyTextRequest):
     """Шаг 2+3: извлечение условий и исключений + «перевод на человеческий».
@@ -142,31 +162,30 @@ async def analyze_policy(payload: PolicyTextRequest):
     Основной путь — GigaChat (LLM, точность целим в ≥ 0.85 по разметке).
     Без ключа или при ошибке API — детерминированный rule-based фолбэк.
     """
-    note = ""
-    analysis: Optional[Dict] = None
-    mode = extraction_mode()
-    if mode == "llm":
-        try:
-            analysis = extract_with_llm(payload.text)
-        except (GigaChatError, ValueError, KeyError, TypeError) as exc:
-            note = f"GigaChat недоступен ({type(exc).__name__}) — использован rule-based фолбэк"
-    if analysis is None:
-        mode = "rules"
-        analysis = {
-            "coverage": extractor.extract_coverage(payload.text),
-            "exclusions": extractor.extract_exclusions(payload.text),
-        }
+    analysis, mode, note = _extract_policy_terms(payload.text)
     return PolicyAnalysis(**analysis, extraction_mode=mode, note=note)
 
 
 @router.post("/simulate", response_model=list[SimulationResult])
 async def simulate_policy(payload: SimulateRequest):
     """Шаг 4: симуляция «что если» по 5 событиям."""
-    return simulator.simulate(payload.text, payload.event_key)
+    # TODO(@sync: Глеб — уточнить, передавать ли с фронта готовые coverage/exclusions из /analyze, чтобы избежать повторного вызова LLM до кэша P1-4)
+    analysis, _, _ = _extract_policy_terms(payload.text)
+    return simulator.simulate(
+        payload.text,
+        payload.event_key,
+        coverage=analysis["coverage"],
+        exclusions=analysis["exclusions"],
+    )
 
 
 @router.post("/audit", response_model=AuditResult)
 async def audit_policy(payload: PolicyTextRequest):
     """Агент-аудитор «дыр»: полис против базы публичных правил."""
-    result = auditor.audit_policy(payload.text, product="casco")
+    analysis, _, _ = _extract_policy_terms(payload.text)
+    result = auditor.audit_policy(
+        payload.text,
+        product="casco",
+        coverage=analysis["coverage"],
+    )
     return AuditResult(**result)
