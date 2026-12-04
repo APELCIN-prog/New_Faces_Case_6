@@ -14,6 +14,13 @@ from app.services.llm_extract import extract_with_llm
 router = APIRouter(prefix="/api/v1/policy", tags=["policy"])
 
 MAX_TEXT_LEN = 200_000
+MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 МБ: защита памяти до парсинга PDF
+ALLOWED_MIME_TYPES = {
+    "application/pdf",
+    "text/plain",
+    "application/octet-stream",
+    "",
+}
 
 SAMPLE_POLICY_PATH = Path(__file__).resolve().parents[3] / "data" / "sample_policy_full.txt"
 
@@ -24,15 +31,72 @@ async def sample_policy():
     return {"text": SAMPLE_POLICY_PATH.read_text(encoding="utf-8")}
 
 
-def _read_uploaded_text(file: UploadFile) -> str:
-    raw = file.file.read()
-    suffix = (file.filename or "").lower()
-    if suffix.endswith(".pdf"):
-        from pypdf import PdfReader
+async def _read_uploaded_text(file: UploadFile) -> str:
+    # @security-review: Саня — валидация размера файла в памяти, MIME/magic-bytes PDF и обработка без записи на диск (НФТ-5)
+    raw = await file.read(MAX_FILE_BYTES + 1)
+    if len(raw) > MAX_FILE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Файл слишком большой (максимум 10 МБ)",
+        )
+    if not raw:
+        raise HTTPException(
+            status_code=422,
+            detail="Загруженный файл пуст",
+        )
 
-        reader = PdfReader(io.BytesIO(raw))
-        pages = [(page.extract_text() or "") for page in reader.pages]
-        return "\n".join(pages)
+    filename = (file.filename or "").lower()
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type not in ALLOWED_MIME_TYPES:
+        raise HTTPException(
+            status_code=422,
+            detail="Неподдерживаемый тип файла: загрузите PDF (.pdf) или текстовый файл (.txt)",
+        )
+
+    is_pdf = filename.endswith(".pdf") or content_type == "application/pdf"
+    is_txt = filename.endswith(".txt") or content_type == "text/plain"
+    if not is_pdf and not is_txt:
+        raise HTTPException(
+            status_code=422,
+            detail="Поддерживаются только файлы PDF (.pdf) и текст (.txt)",
+        )
+
+    if is_pdf:
+        if b"%PDF-" not in raw[:1024]:
+            raise HTTPException(
+                status_code=422,
+                detail="Не удалось прочитать PDF-файл: документ повреждён или имеет неверный формат",
+            )
+        from pypdf import PdfReader
+        from pypdf.errors import PdfReadError, PdfStreamError
+
+        try:
+            reader = PdfReader(io.BytesIO(raw))
+            if reader.is_encrypted and reader.decrypt("") == 0:
+                raise HTTPException(
+                    status_code=422,
+                    detail="PDF защищён паролем — загрузите открытый документ или вставьте текст вручную",
+                )
+            pages = [(page.extract_text() or "") for page in reader.pages]
+        except HTTPException:
+            raise
+        except (PdfReadError, PdfStreamError, ValueError, KeyError, IndexError, OSError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="Не удалось прочитать PDF-файл: документ повреждён или имеет неверный формат",
+            ) from exc
+
+        extracted = "\n".join(pages).strip()
+        if len(extracted) < 20:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "PDF не содержит текстового слоя (вероятно, это скан). "
+                    "Распознавание сканов (OCR) вне скоупа демо — вставьте текст полиса вручную."
+                ),
+            )
+        return extracted
+
     try:
         return raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -47,13 +111,14 @@ async def parse_policy(
     """Шаг 1: полис PDF/текст → чистый текст (pypdf) + количество предложений."""
     if file is None and not text:
         raise HTTPException(status_code=422, detail="Нужен файл (PDF/TXT) или поле text")
-    content = await _read_uploaded_text(file) if file else text
+    content = await _read_uploaded_text(file) if file is not None else text
     content = (content or "").strip()
     if len(content) < 20:
         raise HTTPException(status_code=422, detail="Текст полиса слишком короткий или не распознан")
     if len(content) > MAX_TEXT_LEN:
         raise HTTPException(status_code=413, detail="Полис слишком большой для демо (лимит 200 000 символов)")
     sentences = extractor.split_sentences(content)
+    # TODO(@sync: Глеб — уточнить, нужно ли добавить полное поле text в ответ /policy/parse, чтобы фронт подставлял распознанный PDF в textarea перед вызовом /analyze)
     return {"chars": len(content), "sentences": len(sentences), "text_preview": content[:400]}
 
 
