@@ -6,7 +6,7 @@ from pathlib import Path
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from app.api import routes_calc, routes_policy
+from app.api import routes_calc, routes_pdf, routes_policy
 from app.config import settings
 from app.security import policy_limiter
 
@@ -27,6 +27,7 @@ app.state.limiter = policy_limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(routes_policy.router)
 app.include_router(routes_calc.router)
+app.include_router(routes_pdf.router)
 
 
 @app.get("/api/v1/health")

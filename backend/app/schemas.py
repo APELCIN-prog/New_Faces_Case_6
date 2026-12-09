@@ -110,3 +110,31 @@ class OsagoCalcResult(BaseModel):
     prices: OsagoPrices
     note: str = Field(default="", description="Справедливая вилка по коридору базовой ставки ТБ")
 
+
+# ---------- КАСКО и генератор полиса (Тимофей) ----------
+
+
+class KaskoCalcRequest(BaseModel):
+    car_value: int = Field(gt=10_000, le=50_000_000, description="Страховая сумма (стоимость ТС), ₽")
+    franchise: int = Field(default=0, ge=0, le=5_000_000, description="Безусловная франшиза, ₽")
+    actual_premium: Optional[int] = Field(default=None, gt=0, description="Премия из полиса — для вердикта о переплате")
+
+
+class KaskoRates(BaseModel):
+    min_rate: float = Field(description="Доля страховой суммы, минимальная")
+    typical_rate: float
+    max_rate: float
+
+
+class KaskoCalcResult(BaseModel):
+    rates: KaskoRates
+    prices: OsagoPrices
+    verdict: Optional[str] = Field(default=None, description="overpaid | market | suspiciously_cheap (если передана actual_premium)")
+    note: str
+
+
+class GeneratePolicyRequest(BaseModel):
+    car_value: int = Field(gt=10_000, le=50_000_000, description="Страховая сумма, ₽")
+    premium: int = Field(gt=0, le=10_000_000, description="Страховая премия, ₽ — впишем в реквизиты")
+    franchise: int = Field(default=20_000, ge=0, le=5_000_000, description="Безусловная франшиза, ₽")
+

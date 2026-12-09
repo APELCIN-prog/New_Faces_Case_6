@@ -164,3 +164,102 @@ def calc_osago(
             "max_price": price(TB_MAX),
         },
     }
+
+
+# ---------- КАСКО: справедливая вилка (эвристика) ----------
+# shortcut: среднерыночный коридор ставок КАСКО, не методика ЦБ (КАСКО
+# государством не тарифицируется); заменить на CatBoost, когда будет модель Артёма
+KASKO_RATE_MIN, KASKO_RATE_TYPICAL, KASKO_RATE_MAX = 0.040, 0.055, 0.070
+
+
+def kasko_fair_price(car_value: int, franchise: int = 0, actual_premium: Optional[int] = None) -> dict:
+    """Вилка справедливой цены КАСКО: ставка от страховой суммы минус франшиза."""
+    if car_value <= 0:
+        raise ValueError("Страховая сумма должна быть положительной")
+    if franchise < 0:
+        raise ValueError("Франшиза не может быть отрицательной")
+
+    # франшиза делит убытки со страховщиком — пропорционально снижает ставку
+    discount = 1 - 0.5 * min(franchise / car_value, 0.4)
+    rates = {
+        "min_rate": KASKO_RATE_MIN * discount,
+        "typical_rate": KASKO_RATE_TYPICAL * discount,
+        "max_rate": KASKO_RATE_MAX * discount,
+    }
+    prices = {
+        "min_price": round(car_value * rates["min_rate"]),
+        "typical_price": round(car_value * rates["typical_rate"]),
+        "max_price": round(car_value * rates["max_rate"]),
+    }
+
+    verdict = None
+    if actual_premium is not None:
+        ratio = actual_premium / prices["typical_price"]
+        if ratio >= 1.25:
+            verdict = "overpaid"
+        elif ratio <= 0.75:
+            verdict = "suspiciously_cheap"
+        else:
+            verdict = "market"
+
+    return {
+        "rates": rates,
+        "prices": prices,
+        "verdict": verdict,
+        "note": "Эвристика: среднерыночный коридор ставок КАСКО 4–7% годовых "
+                "от страховой суммы (не тариф конкретной СК); после обучения "
+                "CatBoost оценка будет уточняться моделью",
+    }
+
+
+# ---------- Премия из текста полиса vs справедливая цена ----------
+
+_PREMIUM_RE = r"страхова[яй]\s+премия\D{0,60}?(\d[\d\s\u00a0]{2,18})"
+_SUM_RE = r"страхова[яй]\s+сумма\D{0,60}?(\d[\d\s\u00a0]{2,18})"
+_FRANCHISE_RE = r"франшиз[аыю]\D{0,60}?(\d[\d\s\u00a0]{2,18})"
+
+
+def _first_int(text: str, pattern: str) -> Optional[int]:
+    import re
+
+    match = re.search(pattern, text, re.IGNORECASE)
+    if not match:
+        return None
+    digits = re.sub(r"\D", "", match.group(1))
+    return int(digits) if digits else None
+
+
+def compare_premium(text: str) -> dict:
+    """Третий вид вердикта: премия из полиса против справедливой вилки КАСКО.
+
+    Ваня использует этот словарь в /policy/score; отчёт — в /policy/report.
+    """
+    if "ОСАГО" in text.upper():
+        return {
+            "found": False,
+            "verdict": None,
+            "note": "Полис ОСАГО: премия тарифицируется указаниями ЦБ — сравните её через /calc/osago",
+        }
+
+    premium = _first_int(text, _PREMIUM_RE)
+    car_value = _first_int(text, _SUM_RE)
+    franchise = _first_int(text, _FRANCHISE_RE) or 0
+    if not premium or not car_value:
+        return {
+            "found": False,
+            "verdict": None,
+            "note": "Страховая премия или страховая сумма в полисе не распознаны",
+        }
+
+    fair = kasko_fair_price(car_value, franchise, actual_premium=premium)
+    ratio = premium / fair["prices"]["typical_price"]
+    return {
+        "found": True,
+        "premium": premium,
+        "car_value": car_value,
+        "franchise": franchise,
+        "fair_prices": fair["prices"],
+        "ratio": round(ratio, 2),
+        "verdict": fair["verdict"],
+        "note": fair["note"],
+    }

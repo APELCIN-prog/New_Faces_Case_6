@@ -12,6 +12,8 @@
 | POST | `/policy/analyze` | `{text}` (20..200 000 симв.) | `{coverage[], exclusions[{id, original, category, human}], extraction_mode: rules\|llm, note}` |
 | POST | `/policy/simulate` | `{text, event_key?}` (20..200 000 симв.) | `1..5 × {event_key, title, verdict: paid\|denied\|hole, reason}` |
 | POST | `/policy/audit` | `{text}` (20..200 000 симв.) | `{missing_coverage[{category, title}], holes_note}` |
+| POST | `/policy/report` | `{text}` (20..200 000 симв.) | PDF-файл `insurance-audit-report.pdf`: покрытие, исключения, симуляция, дыры, справедливая цена |
+| POST | `/policy/generate` | `{car_value, premium, franchise?}` | PDF-файл `policy_meridian_demo.pdf`: демо-полис «СК Меридиан» с вашей премией — загрузите его обратно в `/policy/parse` |
 
 События симуляции (5, со слайда кейса): `crash_at_fault`, `theft`,
 `nature`, `drunk_crash`, `glass_no_crash`.
@@ -37,6 +39,22 @@
 Ошибки: `422` — неизвестный город, город-омоним без региона, стаж
 больше `age − 18` (права категории B с 18 лет), неизвестный
 `kbm_class`; тоже попадает под `429` лимита 30/мин.
+
+## КАСКО и PDF (Тимофей)
+
+| Метод | Путь | Вход | Выход |
+|---|---|---|---|
+| POST | `/calc/kasko` | `{car_value, franchise?, actual_premium?}` | `{rates{min_rate, typical_rate, max_rate}, prices{min_price, typical_price, max_price}, verdict?, note}` |
+
+Эвристика (до CatBoost): среднерыночный коридор ставок КАСКО 4–7 %
+годовых от страховой суммы, франшиза пропорционально снижает ставку
+(макс. −20 %). `actual_premium` → вердикт: `overpaid` (премия ≥ 1,25×
+типичной), `market`, `suspiciously_cheap` (≤ 0,75× — проверьте покрытие).
+Честная оговорка про эвристику приходит в поле `note` каждого ответа.
+
+Демо-цикл «не дай себя надуть»: `/calc/kasko` → `/policy/generate`
+(полис с вашей премией) → загрузить PDF в `/policy/parse` → `/policy/report`
+покажет и переплату, и дыры покрытия.
 
 Ошибки валидации и лимитов:
 - `429` — превышено 30 запросов в минуту на один IP и эндпоинт `/policy/*`. Счётчики хранятся в памяти процесса.
