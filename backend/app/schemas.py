@@ -88,7 +88,6 @@ class OsagoCalcRequest(BaseModel):
     experience: Optional[int] = Field(default=None, ge=0, le=81, description="Водительский стаж, полных лет")
     kbm_class: str = Field(default="3", description='Класс бонус-малус: "M" или "0".."13"')
     months: int = Field(default=12, ge=3, le=12, description="Период использования, месяцев")
-    violations: bool = Field(default=False, description="Грубые нарушения условий страхования (КН)")
 
 
 class OsagoCoefficients(BaseModel):
@@ -98,7 +97,6 @@ class OsagoCoefficients(BaseModel):
     KO: float
     KM: float
     KS: float
-    KN: float
 
 
 class OsagoPrices(BaseModel):
