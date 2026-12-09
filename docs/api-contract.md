@@ -44,13 +44,19 @@
 
 | Метод | Путь | Вход | Выход |
 |---|---|---|---|
-| POST | `/calc/kasko` | `{car_value, franchise?, actual_premium?}` | `{rates{min_rate, typical_rate, max_rate}, prices{min_price, typical_price, max_price}, verdict?, note}` |
+| POST | `/calc/kasko` | `{car_value, franchise?, actual_premium?, car_age_years?, driver_experience_years?, region? (Москва\|Санкт-Петербург\|Екатеринбург\|Другой регион), alarm?}` | `{rates? (только эвристика), prices{min_price, typical_price, max_price}, verdict?, note}` |
 
-Эвристика (до CatBoost): среднерыночный коридор ставок КАСКО 4–7 %
-годовых от страховой суммы, франшиза пропорционально снижает ставку
-(макс. −20 %). `actual_premium` → вердикт: `overpaid` (премия ≥ 1,25×
-типичной), `market`, `suspiciously_cheap` (≤ 0,75× — проверьте покрытие).
-Честная оговорка про эвристику приходит в поле `note` каждого ответа.
+Два режима. **CatBoost** (Артём): если передан хоть один модельный
+параметр (`car_age_years` и др.) — типичную цену считает модель
+(`data/casco_model.joblib`, синтетический датасет, MAPE 4,2% на тесте),
+коридор ±20%, недостающие модельные поля берутся по умолчанию
+(3 года / 10 лет стажа / «Другой регион» / без сигнализации);
+`rates` в ответе отсутствует. **Эвристика**: без модельных параметров —
+коридор ставок 4–7 % годовых от суммы, франшиза снижает ставку
+(макс. −20 %). Режим всегда указан в поле `note`.
+`actual_premium` → вердикт: `overpaid` (≥ 1,25× типичной), `market`,
+`suspiciously_cheap` (≤ 0,75× — проверьте покрытие). Если модель
+недоступна (нет joblib/catboost), автоматически включается эвристика.
 
 Демо-цикл «не дай себя надуть»: `/calc/kasko` → `/policy/generate`
 (полис с вашей премией) → загрузить PDF в `/policy/parse` → `/policy/report`

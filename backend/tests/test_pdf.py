@@ -44,6 +44,19 @@ def test_kasko_validation_422():
     assert client.post("/api/v1/calc/kasko", json={"car_value": 0}).status_code == 422
 
 
+def test_kasko_catboost_model():
+    """Модельный путь: предикт близок к формуле генератора датасета (MAPE ~4%)."""
+    body = _kasko(
+        car_age_years=3, driver_experience_years=10,
+        region="Екатеринбург", alarm=True, actual_premium=70_000,
+    ).json()
+    # генератор: 900000*0.047*1.18*1.07*0.90 + 2500 = 50567, франшиза -1.1%
+    assert abs(body["prices"]["typical_price"] - 50_055) / 50_055 < 0.06
+    assert body["rates"] is None
+    assert "CatBoost" in body["note"]
+    assert body["verdict"] == "overpaid"
+
+
 def test_compare_premium_overpaid():
     text = (
         "Страховая сумма: 900 000 (девятьсот тысяч) рублей. "

@@ -23,10 +23,6 @@ async def calc_osago(request: Request, payload: OsagoCalcRequest):
 async def calc_kasko(request: Request, payload: KaskoCalcRequest):
     """Вилка справедливой цены КАСКО + вердикт о переплате, если дана премия."""
     try:
-        return calculator.kasko_fair_price(
-            car_value=payload.car_value,
-            franchise=payload.franchise,
-            actual_premium=payload.actual_premium,
-        )
+        return calculator.kasko_fair_price(**payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
