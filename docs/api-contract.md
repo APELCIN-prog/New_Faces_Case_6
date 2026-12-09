@@ -23,9 +23,10 @@
 | POST | `/calc/osago` | `{city, horsepower, unrestricted?, age?, experience?, kbm_class?, months?, violations?}` | `{coefficients{KT, KBM, KVS, KO, KM, KS, KN}, prices{min_price, typical_price, max_price}, note}` |
 
 Формула: премия = ТБ × КТ × КБМ × КВС × КО × КМ × КС × КН, потолок
-3 × (ТБ × КТ), при `violations` — 5 × (ТБ × КТ). Тарифы ЦБ (6007-У с изм.
-6949-У), коридор ТБ 1399–8665 ₽; вилка цен = границы коридора, typical —
-середина (5032 ₽). КТ-таблица: `data/osago_kt.csv` (361 строка).
+3 × (ТБ × КТ), при `violations` — 5 × (ТБ × КТ). Тарифы ЦБ: № 7204-У
+(в силе с 09.12.2025), КТ-таблица с изм. № 7349-У (с 22.06.2026);
+коридор ТБ 1399–8665 ₽; вилка цен = границы коридора, typical — середина
+(5032 ₽). КТ-таблица: `data/osago_kt.csv` (361 строка).
 
 Поля: `unrestricted=true` → КВС не применяется, КО = 3,16 (тогда
 `age`/`experience` не нужны); `kbm_class` — класс бонус-малус `"M"` или
