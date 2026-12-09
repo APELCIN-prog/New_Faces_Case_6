@@ -12,6 +12,7 @@
 | POST | `/policy/analyze` | `{text}` (20..200 000 симв.) | `{coverage[], exclusions[{id, original, category, human}], extraction_mode: rules\|llm, note}` |
 | POST | `/policy/simulate` | `{text, event_key?}` (20..200 000 симв.) | `1..5 × {event_key, title, verdict: paid\|denied\|hole, reason}` |
 | POST | `/policy/audit` | `{text}` (20..200 000 симв.) | `{missing_coverage[{category, title}], holes_note}` |
+| POST | `/policy/compare` | `{text_a, text_b, label_a?, label_b?}` (`text_*`: 20..200 000 симв.) | `{label_a, label_b, categories[{category, title, policy_a_status, policy_b_status, policy_a_exclusions[], policy_b_exclusions[], winner: a\|b\|equal, verdict}], a_worse_in[], b_worse_in[], summary, extraction_mode: rules\|llm, note}` |
 | POST | `/policy/report` | `{text}` (20..200 000 симв.) | PDF-файл `insurance-audit-report.pdf`: покрытие, исключения, симуляция, дыры, справедливая цена |
 | POST | `/policy/generate` | `{car_value, premium, franchise?}` | PDF-файл `policy_meridian_demo.pdf`: демо-полис «СК Меридиан» с вашей премией — загрузите его обратно в `/policy/parse` |
 
