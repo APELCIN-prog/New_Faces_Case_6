@@ -1,11 +1,15 @@
-"""Калькулятор ОСАГО по тарифам Банка России (указание 6007-У с изм. 6949-У).
+"""Калькулятор ОСАГО по тарифам Банка России.
 
-Тарифы действуют с 09.12.2025; таблицы сверены 2026-12-09 (cbr.ru).
-КТ-таблица (361 строка) лежит в data/osago_kt.csv — там же её и обновлять.
+Правовая база (сверено 2026-12-09): Указание № 7204-У от 09.10.2025
+(в силе с 09.12.2025, заменило № 6007-У); КТ-таблица — с изменениями
+№ 7349-У от 04.05.2026 (в силе с 22.06.2026, снижены КТ Новосибирской
+области). КТ-таблица (361 строка) лежит в data/osago_kt.csv — там же её
+и обновлять.
 
-Формула: премия = ТБ × КТ × КБМ × КВС × КО × КМ × КС × КН,
-потолок премии = 3 × (ТБ × КТ), при грубых нарушениях (КН) — 5 × (ТБ × КТ).
-В полисе без ограничений КВС не применяется, КО = 3,16 (6949-У от 27.01.2025).
+Формула (п. 14 прил. 4 к № 7204-У): премия = ТБ × КТ × КБМ × КВС × КО ×
+КМ × КС — потолка 3×(ТБ×КТ) и коэффициента нарушений КН в № 7204-У нет
+(отменены вместе с № 6007-У). В полисе без ограничений КВС не применяется,
+КО = 3,16 (введено № 6949-У от 27.01.2025, действует в редакции № 7204-У).
 """
 import csv
 from pathlib import Path
@@ -15,18 +19,18 @@ from typing import Dict, List, Optional, Tuple
 TB_MIN, TB_TYPICAL, TB_MAX = 1399, 5032, 8665
 
 KO_UNRESTRICTED = 3.16
-KN_VIOLATIONS = 1.5
 
-# КБМ: 15 классов бонус-малус (прил. 2 к 6007-У)
+# КБМ: 15 классов бонус-малус (прил. 2 к 7204-У)
 KBM: Dict[str, float] = {
     "M": 3.92, "0": 2.94, "1": 2.25, "2": 1.76, "3": 1.17, "4": 1.0,
     "5": 0.91, "6": 0.83, "7": 0.78, "8": 0.74, "9": 0.68, "10": 0.63,
     "11": 0.57, "12": 0.52, "13": 0.46,
 }
 
-# КВС: легковые, 8 возрастных × 8 стажевых диапазонов; None — сочетание из таблицы исключено
+# КВС (прил. 2 п. 5.1 к 7204-У): легковые, 8 возрастных × 8 стажевых
+# диапазонов, таблица начинается с 18 лет; None — клетки, исключённые из таблицы
 _AGE_BANDS: List[Tuple[int, str]] = [
-    (21, "16-21"), (24, "22-24"), (29, "25-29"), (34, "30-34"),
+    (21, "18-21"), (24, "22-24"), (29, "25-29"), (34, "30-34"),
     (39, "35-39"), (49, "40-49"), (59, "50-59"), (999, "60+"),
 ]
 _EXP_BANDS: List[Tuple[int, str]] = [
@@ -34,7 +38,7 @@ _EXP_BANDS: List[Tuple[int, str]] = [
     (6, "5-6"), (9, "7-9"), (14, "10-14"), (999, "15+"),
 ]
 _KVS_RAW: Dict[str, Dict[str, Optional[float]]] = {
-    "16-21": {"0": 2.27, "1": 1.92, "2": 1.84, "3-4": 1.65, "5-6": 1.62, "7-9": None, "10-14": None, "15+": None},
+    "18-21": {"0": 2.27, "1": 1.92, "2": 1.84, "3-4": 1.65, "5-6": 1.62, "7-9": None, "10-14": None, "15+": None},
     "22-24": {"0": 1.88, "1": 1.72, "2": 1.71, "3-4": 1.13, "5-6": 1.10, "7-9": 1.09, "10-14": None, "15+": None},
     "25-29": {"0": 1.72, "1": 1.60, "2": 1.54, "3-4": 1.09, "5-6": 1.08, "7-9": 1.07, "10-14": 1.02, "15+": None},
     "30-34": {"0": 1.56, "1": 1.50, "2": 1.48, "3-4": 1.05, "5-6": 1.04, "7-9": 1.01, "10-14": 0.97, "15+": 0.95},
@@ -76,15 +80,22 @@ KT = _load_kt()
 
 
 def _kt(city: str) -> float:
-    entries = KT.get(_norm(city))
+    entries = KT.get(_norm(city), [])
+    if ": " in city:  # явное уточнение региона: «Амурская область: Благовещенск»
+        region, _, tail = city.partition(": ")
+        entries = [
+            (r, v) for r, v in KT.get(_norm(tail), [])
+            if _norm(r) == _norm(region)
+        ]
     if not entries:
         raise ValueError(
             f"Город '{city}' не найден в таблице КТ. Примеры поддерживаемых: {_KT_EXAMPLES}"
         )
     if len(entries) > 1:
-        options = "; ".join(f"{region} — КТ {value}" for region, value in entries)
+        options = "; ".join(f"«{region}: {city}» (КТ {value})" for region, value in entries)
         raise ValueError(
-            f"Город '{city}' встречается в нескольких регионах: {options}. Уточните город"
+            f"Город '{city}' встречается в нескольких регионах: {options}. "
+            "Передайте город вместе с регионом"
         )
     return entries[0][1]
 
@@ -115,7 +126,6 @@ def calc_osago(
     experience: Optional[int] = None,
     kbm_class: str = "3",
     months: int = 12,
-    violations: bool = False,
 ) -> dict:
     """Справедливая вилка цены ОСАГО: min/typical/max по коридору базовой ставки."""
     if kbm_class.strip().upper() not in KBM:
@@ -126,24 +136,27 @@ def calc_osago(
     kbm = KBM[kbm_class.strip().upper()]
     km = _km(horsepower)
     ks = KS[months]
-    kn = KN_VIOLATIONS if violations else 1.0
 
     if unrestricted:
         ko, kvs = KO_UNRESTRICTED, None
     else:
         if age is None or experience is None:
             raise ValueError("Укажите age и experience либо передайте unrestricted=true")
+        if age < 18:
+            raise ValueError("Категория B/BE: водитель не может быть моложе 18 лет")
+        if experience > age - 18:
+            raise ValueError(
+                f"Стаж {experience} недостижим в возрасте {age}: права категории B выдаются с 18 лет"
+            )
         ko, kvs = 1.0, _kvs(age, experience)
 
     def price(tb: int) -> int:
-        base = tb * kt * kbm * (kvs if kvs is not None else 1.0) * ko * km * ks * kn
-        ceiling = (5 if violations else 3) * tb * kt
-        return round(min(base, ceiling))
+        return round(tb * kt * kbm * (kvs if kvs is not None else 1.0) * ko * km * ks)
 
     return {
         "coefficients": {
             "KT": kt, "KBM": kbm, "KVS": kvs, "KO": ko,
-            "KM": km, "KS": ks, "KN": kn,
+            "KM": km, "KS": ks,
         },
         "prices": {
             "min_price": price(TB_MIN),

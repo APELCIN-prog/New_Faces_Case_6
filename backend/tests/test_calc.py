@@ -1,4 +1,4 @@
-"""Калькулятор ОСАГО: золотые значения по формулам ЦБ (6007-У с изм. 6949-У).
+"""Калькулятор ОСАГО: золотые значения по тарифам ЦБ (7204-У, КТ с изм. 7349-У).
 
 Ориентир для сверки: онлайн-калькуляторы страховщиков на тех же тарифах.
 """
@@ -28,7 +28,7 @@ def test_osago_golden_ekaterinburg():
     body = r.json()
     assert body["prices"] == {"min_price": 2319, "typical_price": 8342, "max_price": 14365}
     assert body["coefficients"] == {
-        "KT": 1.64, "KBM": 0.78, "KVS": 1.08, "KO": 1.0, "KM": 1.2, "KS": 1.0, "KN": 1.0,
+        "KT": 1.64, "KBM": 0.78, "KVS": 1.08, "KO": 1.0, "KM": 1.2, "KS": 1.0,
     }
 
 
@@ -38,27 +38,22 @@ def test_osago_km_boundary():
 
 
 def test_osago_unlimited_replaces_kvs():
-    """Без ограничений: КО = 3.16, КВС не применяется; в Москве упирается в потолок."""
+    """Без ограничений: КО = 3.16, КВС не применяется; потолка премии в 7204-У нет."""
     body = _calc(city="Москва", unrestricted=True, kbm_class="4").json()
     assert body["coefficients"]["KO"] == 3.16
     assert body["coefficients"]["KVS"] is None
-    ceiling = 3 * 5032 * 1.8  # типичная ТБ 5032, потолок 3 × (ТБ × КТ)
-    assert body["prices"]["typical_price"] == round(ceiling)
+    # 5032 × 1.8 × 1.0 × 3.16 × 1.2 = 34346 ₽ — сырая формула без потолка
+    assert body["prices"]["typical_price"] == 34346
 
 
-def test_osago_premium_ceiling():
-    """Новичок 18 лет без стажа, класс М, Москва: сырая премия выше потолка 3 × (ТБ × КТ)."""
+def test_osago_high_risk_no_ceiling():
+    """Контрольный сценарий из ревью #5: 18 лет, стаж 0, класс М, Москва, 200 л.с.
+
+    5032 × 1.8 × 3.92 × 2.27 × 1.6 = 128 957 ₽ — потолок 3×(ТБ×КТ) отменён
+    вместе с № 6007-У, премия не занижается.
+    """
     body = _calc(city="Москва", age=18, experience=0, kbm_class="M", horsepower=200).json()
-    assert body["prices"]["typical_price"] == round(3 * 5032 * 1.8)
-
-
-def test_osago_violations_raise_ceiling():
-    body = _calc(
-        city="Москва", age=18, experience=0, kbm_class="M",
-        horsepower=200, violations=True,
-    ).json()
-    assert body["coefficients"]["KN"] == 1.5
-    assert body["prices"]["typical_price"] == round(5 * 5032 * 1.8)
+    assert body["prices"]["typical_price"] == 128_957
 
 
 def test_osago_season():
@@ -74,16 +69,25 @@ def test_osago_unknown_city_422():
 
 
 def test_osago_ambiguous_city_422():
-    """Благовещенск есть и в Башкортостане, и в Амурской области — просим уточнить."""
+    """Благовещенск есть и в Башкортостане, и в Амурской области — просим регион."""
     r = _calc(city="Благовещенск")
     assert r.status_code == 422
-    assert "нескольких регионах" in r.json()["detail"]
+    detail = r.json()["detail"]
+    assert "«Амурская область: Благовещенск»" in detail
+    assert "«Республика Башкортостан: Благовещенск»" in detail
+
+
+def test_osago_ambiguous_city_with_region():
+    """Явный регион «Регион: Город» снимает неоднозначность."""
+    assert _calc(city="Амурская область: Благовещенск").json()["coefficients"]["KT"] == 1.48
+    assert _calc(city="Республика Башкортостан: Благовещенск").json()["coefficients"]["KT"] == 1.16
 
 
 def test_osago_impossible_age_experience_422():
-    r = _calc(age=18, experience=15)
+    """Стаж недостижим: права категории B выдаются с 18 лет."""
+    r = _calc(age=18, experience=6)
     assert r.status_code == 422
-    assert "КВС" in r.json()["detail"]
+    assert "недостижим" in r.json()["detail"]
 
 
 def test_osago_unrestricted_needs_no_driver():
