@@ -1,0 +1,33 @@
+{
+  "model": "CascoModel(CatBoostRegressor, log-target)",
+  "features": [
+    "price_rub",
+    "car_age_years",
+    "driver_experience_years",
+    "region",
+    "alarm"
+  ],
+  "cat_features": [
+    "region"
+  ],
+  "target": "premium_rub",
+  "dataset": {
+    "train_rows": 10000,
+    "test_rows": 2000,
+    "generator": "backend/scripts/make_casco_dataset.py",
+    "synthetic": true,
+    "seed": 42
+  },
+  "metrics": {
+    "mape_train": 0.0384,
+    "mape_test": 0.0419,
+    "goal_max_mape": 0.1
+  },
+  "versions": {
+    "catboost": "1.2.10",
+    "pandas": "3.1.2",
+    "python": "3.13.1"
+  },
+  "created_at": "2026-12-09",
+  "usage": "model = joblib.load('data/casco_model.joblib'); model.predict(df[model.features]) -> руб./год"
+}
