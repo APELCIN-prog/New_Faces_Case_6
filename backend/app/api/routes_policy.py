@@ -3,9 +3,10 @@ import io
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
 from app.schemas import AuditResult, PolicyAnalysis, PolicyTextRequest, SimulationResult, SimulateRequest
+from app.security import POLICY_RATE_LIMIT, policy_limiter
 from app.services import auditor, extractor, simulator
 from app.services.gigachat import GigaChatError
 from app.services.llm import extraction_mode
@@ -29,7 +30,8 @@ SAMPLE_POLICIES = {
 
 
 @router.get("/sample")
-async def sample_policy(policy: str = "strakhgarant"):
+@policy_limiter.limit(POLICY_RATE_LIMIT)
+async def sample_policy(request: Request, policy: str = "strakhgarant"):
     """Примеры полисов КАСКО: strakhgarant — полный, meridian — «эконом»."""
     path = SAMPLE_POLICIES.get(policy)
     if path is None:
@@ -62,7 +64,12 @@ async def _read_uploaded_text(file: UploadFile) -> str:
             detail="Неподдерживаемый тип файла: загрузите PDF (.pdf) или текстовый файл (.txt)",
         )
 
-    is_pdf = filename.endswith(".pdf") or content_type == "application/pdf"
+    is_pdf = raw.startswith(b"%PDF-")
+    if not is_pdf and (filename.endswith(".pdf") or content_type == "application/pdf"):
+        raise HTTPException(
+            status_code=422,
+            detail="Не удалось прочитать PDF-файл: документ повреждён или имеет неверный формат",
+        )
     is_txt = filename.endswith(".txt") or content_type == "text/plain"
     if not is_pdf and not is_txt:
         raise HTTPException(
@@ -71,11 +78,6 @@ async def _read_uploaded_text(file: UploadFile) -> str:
         )
 
     if is_pdf:
-        if b"%PDF-" not in raw[:1024]:
-            raise HTTPException(
-                status_code=422,
-                detail="Не удалось прочитать PDF-файл: документ повреждён или имеет неверный формат",
-            )
         from pypdf import PdfReader
         from pypdf.errors import PdfReadError, PdfStreamError
 
@@ -113,7 +115,9 @@ async def _read_uploaded_text(file: UploadFile) -> str:
 
 
 @router.post("/parse")
+@policy_limiter.limit(POLICY_RATE_LIMIT)
 async def parse_policy(
+    request: Request,
     file: Optional[UploadFile] = File(default=None),
     text: Optional[str] = Form(default=None),
 ):
@@ -156,7 +160,8 @@ def _extract_policy_terms(text: str) -> Tuple[Dict, str, str]:
 
 
 @router.post("/analyze", response_model=PolicyAnalysis)
-async def analyze_policy(payload: PolicyTextRequest):
+@policy_limiter.limit(POLICY_RATE_LIMIT)
+async def analyze_policy(request: Request, payload: PolicyTextRequest):
     """Шаг 2+3: извлечение условий и исключений + «перевод на человеческий».
 
     Основной путь — GigaChat (LLM, точность целим в ≥ 0.85 по разметке).
@@ -167,7 +172,8 @@ async def analyze_policy(payload: PolicyTextRequest):
 
 
 @router.post("/simulate", response_model=list[SimulationResult])
-async def simulate_policy(payload: SimulateRequest):
+@policy_limiter.limit(POLICY_RATE_LIMIT)
+async def simulate_policy(request: Request, payload: SimulateRequest):
     """Шаг 4: симуляция «что если» по 5 событиям."""
     # TODO(@sync: Глеб — уточнить, передавать ли с фронта готовые coverage/exclusions из /analyze, чтобы избежать повторного вызова LLM до кэша P1-4)
     analysis, _, _ = _extract_policy_terms(payload.text)
@@ -180,7 +186,8 @@ async def simulate_policy(payload: SimulateRequest):
 
 
 @router.post("/audit", response_model=AuditResult)
-async def audit_policy(payload: PolicyTextRequest):
+@policy_limiter.limit(POLICY_RATE_LIMIT)
+async def audit_policy(request: Request, payload: PolicyTextRequest):
     """Агент-аудитор «дыр»: полис против базы публичных правил."""
     analysis, _, _ = _extract_policy_terms(payload.text)
     result = auditor.audit_policy(

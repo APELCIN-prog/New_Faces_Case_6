@@ -3,9 +3,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from app.api import routes_policy
 from app.config import settings
+from app.security import policy_limiter
 
 app = FastAPI(
     title=settings.app_name,
@@ -20,6 +23,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.state.limiter = policy_limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(routes_policy.router)
 
 
