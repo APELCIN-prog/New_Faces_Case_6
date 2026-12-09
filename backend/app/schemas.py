@@ -76,3 +76,39 @@ class AuditResult(BaseModel):
     missing_coverage: List[CoverageItem]
     holes_note: str
 
+
+# ---------- Калькулятор ОСАГО (Тимофей) ----------
+
+
+class OsagoCalcRequest(BaseModel):
+    city: str = Field(min_length=2, max_length=100, description="Город прописки собственника")
+    horsepower: int = Field(gt=0, le=2000, description="Мощность двигателя, л.с.")
+    unrestricted: bool = Field(default=False, description="Полис без ограничений (КВС не применяется)")
+    age: Optional[int] = Field(default=None, ge=18, le=99, description="Возраст водителя, полных лет")
+    experience: Optional[int] = Field(default=None, ge=0, le=81, description="Водительский стаж, полных лет")
+    kbm_class: str = Field(default="3", description='Класс бонус-малус: "M" или "0".."13"')
+    months: int = Field(default=12, ge=3, le=12, description="Период использования, месяцев")
+    violations: bool = Field(default=False, description="Грубые нарушения условий страхования (КН)")
+
+
+class OsagoCoefficients(BaseModel):
+    KT: float
+    KBM: float
+    KVS: Optional[float]
+    KO: float
+    KM: float
+    KS: float
+    KN: float
+
+
+class OsagoPrices(BaseModel):
+    min_price: int
+    typical_price: int
+    max_price: int
+
+
+class OsagoCalcResult(BaseModel):
+    coefficients: OsagoCoefficients
+    prices: OsagoPrices
+    note: str = Field(default="", description="Справедливая вилка по коридору базовой ставки ТБ")
+
