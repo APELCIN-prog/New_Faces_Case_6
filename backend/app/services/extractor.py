@@ -52,13 +52,26 @@ def _find_category(sentence_low: str) -> str:
     return "other"
 
 
+_LINE_WRAP_START = re.compile(r"^[а-яё0-9«(]")
+
+
 def split_sentences(text: str) -> List[str]:
-    """Сначала делим по строкам (заголовки секций — отдельно), потом по предложениям."""
+    """Сначала делим по строкам, склеивая PDF-переносы, потом по предложениям.
+
+    Строка считается продолжением предыдущей, если начинается со
+    строчной буквы — в распознанном PDF именно так выглядит перенос
+    длинного предложения. Заголовки секций (КАПС, «7.») и новые
+    абзацы с заглавной не склеиваются.
+    """
+    raw_lines = [l.strip() for l in text.splitlines() if l.strip()]
+    merged: List[str] = []
+    for line in raw_lines:
+        if merged and _LINE_WRAP_START.match(line):
+            merged[-1] += " " + line
+        else:
+            merged.append(line)
     parts: List[str] = []
-    for line in text.splitlines():
-        line = line.strip()
-        if not line:
-            continue
+    for line in merged:
         parts.extend(s.strip() for s in _SENTENCE_SPLIT.split(line) if s.strip())
     return parts
 

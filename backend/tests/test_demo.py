@@ -5,7 +5,8 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-DATA = Path(__file__).resolve().parents[2] / "data"
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "data"
 SAMPLE = (DATA / "sample_policy.txt").read_text(encoding="utf-8")
 
 client = TestClient(app)
@@ -58,6 +59,35 @@ def test_cheap_policy_audit():
     audit = client.post("/api/v1/policy/audit", json={"text": CHEAP}).json()
     missing = {m["category"] for m in audit["missing_coverage"]}
     assert missing == {"nature", "glass", "tow", "assistance"}  # эконом = 4 «дыры»
+
+
+def test_pdf_upload_full_pipeline():
+    """PDF-бланк «СК Меридиан» → распознавание → полный разбор (как в демо)."""
+    pdf_path = DATA / "policy_meridian.pdf"
+    if not pdf_path.exists():  # генерируется scripts/make_policy_pdf.py
+        import subprocess, sys
+        subprocess.run([sys.executable, str(ROOT / "backend" / "scripts" / "make_policy_pdf.py")], check=True)
+    pdf_bytes = pdf_path.read_bytes()
+
+    r = client.post("/api/v1/policy/parse", files={"file": ("policy.pdf", pdf_bytes, "application/pdf")})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["chars"] > 5000
+    assert "Меридиан" in body["text"]
+
+    # тот же полис, что в txt: результаты разбора должны совпасть
+    text = body["text"]
+    sim = client.post("/api/v1/policy/simulate", json={"text": text}).json()
+    verdicts = {res["event_key"]: res["verdict"] for res in sim}
+    assert verdicts["crash_at_fault"] == "paid"
+    assert verdicts["theft"] == "paid"
+    assert verdicts["nature"] == "denied"
+    assert verdicts["drunk_crash"] == "denied"
+    assert verdicts["glass_no_crash"] == "denied"
+
+    audit = client.post("/api/v1/policy/audit", json={"text": text}).json()
+    missing = {m["category"] for m in audit["missing_coverage"]}
+    assert missing == {"nature", "glass", "tow", "assistance"}
 
 
 def test_health():

@@ -56,14 +56,19 @@ async def parse_policy(
     """Шаг 1: полис PDF/текст → чистый текст (pypdf) + количество предложений."""
     if file is None and not text:
         raise HTTPException(status_code=422, detail="Нужен файл (PDF/TXT) или поле text")
-    content = await _read_uploaded_text(file) if file else text
+    content = _read_uploaded_text(file) if file else text
     content = (content or "").strip()
     if len(content) < 20:
         raise HTTPException(status_code=422, detail="Текст полиса слишком короткий или не распознан")
     if len(content) > MAX_TEXT_LEN:
         raise HTTPException(status_code=413, detail="Полис слишком большой для демо (лимит 200 000 символов)")
     sentences = extractor.split_sentences(content)
-    return {"chars": len(content), "sentences": len(sentences), "text_preview": content[:400]}
+    return {
+        "chars": len(content),
+        "sentences": len(sentences),
+        "text": content,
+        "text_preview": content[:400],
+    }
 
 
 @router.post("/analyze", response_model=PolicyAnalysis)

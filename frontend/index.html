@@ -183,8 +183,22 @@ async function loadPolicy(id, message) {
 $('file').onchange = async () => {
   const f = $('file').files[0];
   if (!f) return;
-  if (f.name.endsWith('.txt')) { $('policyText').value = await f.text(); }
-  else $('analyzeStatus').textContent = 'PDF будет передан в сервис целиком';
+  if (f.name.endsWith('.txt')) {
+    $('policyText').value = await f.text();
+    $('analyzeStatus').textContent = 'Текст загружен — нажмите «Проанализировать»';
+    return;
+  }
+  if (f.name.endsWith('.pdf')) {
+    setBusy($('analyze'), true, 'Распознаём PDF…');
+    try {
+      const fd = new FormData(); fd.append('file', f);
+      const r = await fetch('/api/v1/policy/parse', { method: 'POST', body: fd });
+      const j = await r.json();
+      if (!r.ok) { $('analyzeStatus').textContent = '⚠ ' + j.detail; return; }
+      $('policyText').value = j.text;
+      $('analyzeStatus').textContent = `PDF распознан: ${j.chars} символов, ${j.sentences} предложений — нажмите «Проанализировать»`;
+    } finally { setBusy($('analyze'), false, 'Проанализировать полис'); }
+  }
 };
 
 $('analyze').onclick = async () => {
