@@ -1,6 +1,8 @@
 """pytest-самотест демо (слайд кейса: «Самотест: свои и публичные полисы»)."""
 import json
 from pathlib import Path
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -61,7 +63,11 @@ def test_cheap_policy_audit():
     assert missing == {"nature", "glass", "tow", "assistance"}  # эконом = 4 «дыры»
 
 
-def test_pdf_upload_full_pipeline():
+@pytest.mark.parametrize("filename,mime", [
+    ("policy.pdf", "application/pdf"),
+    ("policy.txt", "application/octet-stream"),
+])
+def test_pdf_upload_full_pipeline(filename, mime):
     """PDF-бланк «СК Меридиан» → распознавание → полный разбор (как в демо)."""
     pdf_path = DATA / "policy_meridian.pdf"
     if not pdf_path.exists():  # генерируется scripts/make_policy_pdf.py
@@ -69,7 +75,7 @@ def test_pdf_upload_full_pipeline():
         subprocess.run([sys.executable, str(ROOT / "backend" / "scripts" / "make_policy_pdf.py")], check=True)
     pdf_bytes = pdf_path.read_bytes()
 
-    r = client.post("/api/v1/policy/parse", files={"file": ("policy.pdf", pdf_bytes, "application/pdf")})
+    r = client.post("/api/v1/policy/parse", files={"file": (filename, pdf_bytes, mime)})
     assert r.status_code == 200
     body = r.json()
     assert body["chars"] > 5000
@@ -88,6 +94,22 @@ def test_pdf_upload_full_pipeline():
     audit = client.post("/api/v1/policy/audit", json={"text": text}).json()
     missing = {m["category"] for m in audit["missing_coverage"]}
     assert missing == {"nature", "glass", "tow", "assistance"}
+
+
+def test_parse_rate_limit_returns_429():
+    limiter = getattr(app.state, "limiter", None)
+    if limiter is not None:
+        limiter.reset()
+    try:
+        for _ in range(30):
+            response = client.post("/api/v1/policy/parse", data={"text": SAMPLE})
+            assert response.status_code == 200
+        response = client.post("/api/v1/policy/parse", data={"text": SAMPLE})
+        assert response.status_code == 429
+        assert client.get("/api/v1/health").status_code == 200
+    finally:
+        if limiter is not None:
+            limiter.reset()
 
 
 def test_health():
