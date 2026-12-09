@@ -15,13 +15,22 @@ router = APIRouter(prefix="/api/v1/policy", tags=["policy"])
 
 MAX_TEXT_LEN = 200_000
 
-SAMPLE_POLICY_PATH = Path(__file__).resolve().parents[3] / "data" / "sample_policy_full.txt"
+SAMPLE_POLICIES = {
+    "strakhgarant": Path(__file__).resolve().parents[3] / "data" / "sample_policy_full.txt",
+    "meridian": Path(__file__).resolve().parents[3] / "data" / "sample_policy_cheap.txt",
+}
 
 
 @router.get("/sample")
-async def sample_policy():
-    """Вымышленный демо-полис каско для быстрой демонстрации."""
-    return {"text": SAMPLE_POLICY_PATH.read_text(encoding="utf-8")}
+async def sample_policy(policy: str = "strakhgarant"):
+    """Примеры полисов КАСКО: strakhgarant — полный, meridian — «эконом»."""
+    path = SAMPLE_POLICIES.get(policy)
+    if path is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Полис «{policy}» не найден. Доступны: {', '.join(SAMPLE_POLICIES)}.",
+        )
+    return {"text": path.read_text(encoding="utf-8")}
 
 
 def _read_uploaded_text(file: UploadFile) -> str:

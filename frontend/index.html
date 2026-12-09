@@ -120,7 +120,8 @@
     <p class="muted">Файл PDF с текстовым слоем или скопированный текст.</p>
     <div class="row">
       <input type="file" id="file" accept=".pdf,.txt" style="max-width:340px">
-      <button class="btn ghost small" id="loadSample">Пример полиса</button>
+      <button class="btn ghost small" id="loadSample">Полис «СтрахГарант»</button>
+      <button class="btn ghost small" id="loadSampleCheap">Полис «Меридиан» (эконом)</button>
     </div>
     <div class="row"><textarea id="policyText" placeholder="Вставьте текст полиса…"></textarea></div>
     <div class="row">
@@ -161,14 +162,23 @@ const setBusy = (btn, busy, label) => {
 };
 
 $('loadSample').onclick = async () => {
-  setBusy($('loadSample'), true, 'Загружаем…');
+  await loadPolicy('strakhgarant', 'Полис «СК СтрахГарант» загружен — нажмите «Проанализировать»');
+};
+
+$('loadSampleCheap').onclick = async () => {
+  await loadPolicy('meridian', 'Полис «СК Меридиан» (эконом) загружен — нажмите «Проанализировать»');
+};
+
+async function loadPolicy(id, message) {
+  const btn = id === 'strakhgarant' ? $('loadSample') : $('loadSampleCheap');
+  setBusy(btn, true, 'Загружаем…');
   try {
-    const r = await fetch('/api/v1/policy/sample');
+    const r = await fetch('/api/v1/policy/sample?policy=' + id);
     const j = await r.json();
     $('policyText').value = j.text;
-    $('analyzeStatus').textContent = 'Полис «СК СтрахГарант» загружен — нажмите «Проанализировать»';
-  } finally { setBusy($('loadSample'), false, 'Пример полиса'); }
-};
+    $('analyzeStatus').textContent = message;
+  } finally { setBusy(btn, false, id === 'strakhgarant' ? 'Полис «СтрахГарант»' : 'Полис «Меридиан» (эконом)'); }
+}
 
 $('file').onchange = async () => {
   const f = $('file').files[0];

@@ -11,12 +11,21 @@ SAMPLE = (DATA / "sample_policy.txt").read_text(encoding="utf-8")
 client = TestClient(app)
 
 FULL = (DATA / "sample_policy_full.txt").read_text(encoding="utf-8")
+CHEAP = (DATA / "sample_policy_cheap.txt").read_text(encoding="utf-8")
 
 
 def test_sample_endpoint():
     r = client.get("/api/v1/policy/sample")
     assert r.status_code == 200
     assert "СтрахГарант" in r.json()["text"]
+
+
+def test_sample_endpoint_cheap_and_404():
+    r = client.get("/api/v1/policy/sample?policy=meridian")
+    assert r.status_code == 200
+    assert "Меридиан" in r.json()["text"]
+    r404 = client.get("/api/v1/policy/sample?policy=unknown")
+    assert r404.status_code == 404
 
 
 def test_full_policy_simulation():
@@ -32,6 +41,23 @@ def test_full_policy_audit():
     audit = client.post("/api/v1/policy/audit", json={"text": FULL}).json()
     missing = {m["category"] for m in audit["missing_coverage"]}
     assert missing == {"nature"}                    # единственная «дыра»
+
+
+def test_cheap_policy_simulation():
+    """Эконом-полис «Меридиан»: стихия исключена, стёкла исключены, угон покрыт."""
+    sim = client.post("/api/v1/policy/simulate", json={"text": CHEAP}).json()
+    verdicts = {res["event_key"]: res["verdict"] for res in sim}
+    assert verdicts["crash_at_fault"] == "paid"
+    assert verdicts["theft"] == "paid"
+    assert verdicts["nature"] == "denied"
+    assert verdicts["drunk_crash"] == "denied"
+    assert verdicts["glass_no_crash"] == "denied"
+
+
+def test_cheap_policy_audit():
+    audit = client.post("/api/v1/policy/audit", json={"text": CHEAP}).json()
+    missing = {m["category"] for m in audit["missing_coverage"]}
+    assert missing == {"nature", "glass", "tow", "assistance"}  # эконом = 4 «дыры»
 
 
 def test_health():
