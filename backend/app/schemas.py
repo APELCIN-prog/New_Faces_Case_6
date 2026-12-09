@@ -1,5 +1,5 @@
 """Pydantic-схемы демо-API. Контракт: docs/api-contract.md."""
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -118,6 +118,11 @@ class KaskoCalcRequest(BaseModel):
     car_value: int = Field(gt=10_000, le=50_000_000, description="Страховая сумма (стоимость ТС), ₽")
     franchise: int = Field(default=0, ge=0, le=5_000_000, description="Безусловная франшиза, ₽")
     actual_premium: Optional[int] = Field(default=None, gt=0, description="Премия из полиса — для вердикта о переплате")
+    car_age_years: Optional[int] = Field(default=None, ge=0, le=30, description="Возраст ТС, лет — включает CatBoost-оценку")
+    driver_experience_years: Optional[int] = Field(default=None, ge=0, le=70, description="Стаж водителя, лет")
+    region: Optional[Literal["Москва", "Санкт-Петербург", "Екатеринбург", "Другой регион"]] = Field(
+        default=None, description="Регион")
+    alarm: Optional[bool] = Field(default=None, description="Противоугонная сигнализация")
 
 
 class KaskoRates(BaseModel):
@@ -127,7 +132,7 @@ class KaskoRates(BaseModel):
 
 
 class KaskoCalcResult(BaseModel):
-    rates: KaskoRates
+    rates: Optional[KaskoRates] = Field(default=None, description="Заполняется только в режиме эвристики")
     prices: OsagoPrices
     verdict: Optional[str] = Field(default=None, description="overpaid | market | suspiciously_cheap (если передана actual_premium)")
     note: str

@@ -166,14 +166,55 @@ def calc_osago(
     }
 
 
-# ---------- КАСКО: справедливая вилка (эвристика) ----------
-# shortcut: среднерыночный коридор ставок КАСКО, не методика ЦБ (КАСКО
-# государством не тарифицируется); заменить на CatBoost, когда будет модель Артёма
+# ---------- КАСКО: справедливая вилка ----------
+# Эвристика-фолбэк: среднерыночный коридор ставок КАСКО, не методика ЦБ
+# (КАСКО государством не тарифицируется). Когда в запросе есть данные
+# для модели (возраст авто, стаж, регион, сигнализация) — типичную цену
+# считает CatBoost Артёма (data/casco_model.joblib).
 KASKO_RATE_MIN, KASKO_RATE_TYPICAL, KASKO_RATE_MAX = 0.040, 0.055, 0.070
 
+KASKO_REGIONS = ("Москва", "Санкт-Петербург", "Екатеринбург", "Другой регион")
+_CASCO_MODEL_PATH = Path(__file__).resolve().parents[3] / "data" / "casco_model.joblib"
+_casco_model_cache = None
 
-def kasko_fair_price(car_value: int, franchise: int = 0, actual_premium: Optional[int] = None) -> dict:
-    """Вилка справедливой цены КАСКО: ставка от страховой суммы минус франшиза."""
+
+def _load_casco_model():
+    global _casco_model_cache
+    if _casco_model_cache is None:
+        import joblib
+
+        _casco_model_cache = joblib.load(_CASCO_MODEL_PATH)
+    return _casco_model_cache
+
+
+def _model_typical_price(car_value, car_age_years, driver_experience_years, region, alarm) -> int:
+    """Типичная премия по CatBoost; кидает любое исключение вверх → фолбэк."""
+    import pandas as pd
+
+    model = _load_casco_model()
+    df = pd.DataFrame([{
+        "price_rub": car_value,
+        "car_age_years": car_age_years,
+        "driver_experience_years": driver_experience_years,
+        "region": region,
+        "alarm": int(bool(alarm)),
+    }])
+    return int(model.predict(df)[0])
+
+
+def kasko_fair_price(
+    car_value: int,
+    franchise: int = 0,
+    actual_premium: Optional[int] = None,
+    car_age_years: Optional[int] = None,
+    driver_experience_years: Optional[int] = None,
+    region: Optional[str] = None,
+    alarm: Optional[bool] = None,
+) -> dict:
+    """Вилка справедливой цены КАСКО: CatBoost при полных данных, иначе эвристика.
+
+    Модель не знает про франшизу — её скидка применяется поверх обеих оценок.
+    """
     if car_value <= 0:
         raise ValueError("Страховая сумма должна быть положительной")
     if franchise < 0:
@@ -181,16 +222,46 @@ def kasko_fair_price(car_value: int, franchise: int = 0, actual_premium: Optiona
 
     # франшиза делит убытки со страховщиком — пропорционально снижает ставку
     discount = 1 - 0.5 * min(franchise / car_value, 0.4)
-    rates = {
-        "min_rate": KASKO_RATE_MIN * discount,
-        "typical_rate": KASKO_RATE_TYPICAL * discount,
-        "max_rate": KASKO_RATE_MAX * discount,
-    }
-    prices = {
-        "min_price": round(car_value * rates["min_rate"]),
-        "typical_price": round(car_value * rates["typical_rate"]),
-        "max_price": round(car_value * rates["max_rate"]),
-    }
+
+    has_model_data = car_age_years is not None or driver_experience_years is not None \
+        or region is not None or alarm is not None
+    rates = None
+    if has_model_data:
+        try:
+            typical = _model_typical_price(
+                car_value,
+                car_age_years if car_age_years is not None else 3,
+                driver_experience_years if driver_experience_years is not None else 10,
+                region if region is not None else "Другой регион",
+                bool(alarm),
+            ) * discount
+            prices = {
+                "min_price": round(typical * 0.8),
+                "typical_price": round(typical),
+                "max_price": round(typical * 1.2),
+            }
+            note = ("CatBoost-модель (синтетический датасет, MAPE 4,2% на тесте; "
+                    "коридор ±20% — рыночный разброс, франшиза учтена скидкой).")
+        except Exception:
+            prices = None  # модель недоступна — ниже эвристика
+    else:
+        prices = None
+
+    if prices is None:
+        rates = {
+            "min_rate": KASKO_RATE_MIN * discount,
+            "typical_rate": KASKO_RATE_TYPICAL * discount,
+            "max_rate": KASKO_RATE_MAX * discount,
+        }
+        prices = {
+            "min_price": round(car_value * rates["min_rate"]),
+            "typical_price": round(car_value * rates["typical_rate"]),
+            "max_price": round(car_value * rates["max_rate"]),
+        }
+        note = ("Эвристика: среднерыночный коридор ставок КАСКО 4–7% годовых "
+                "от страховой суммы (не тариф конкретной СК). Для оценки по "
+                "данным вашего авто (возраст ТС, стаж, регион, сигнализация) "
+                "укажите их — посчитаем CatBoost-моделью.")
 
     verdict = None
     if actual_premium is not None:
@@ -202,14 +273,7 @@ def kasko_fair_price(car_value: int, franchise: int = 0, actual_premium: Optiona
         else:
             verdict = "market"
 
-    return {
-        "rates": rates,
-        "prices": prices,
-        "verdict": verdict,
-        "note": "Эвристика: среднерыночный коридор ставок КАСКО 4–7% годовых "
-                "от страховой суммы (не тариф конкретной СК); после обучения "
-                "CatBoost оценка будет уточняться моделью",
-    }
+    return {"rates": None, "prices": prices, "verdict": verdict, "note": note}
 
 
 # ---------- Премия из текста полиса vs справедливая цена ----------
