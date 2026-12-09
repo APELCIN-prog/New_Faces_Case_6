@@ -76,3 +76,65 @@ class AuditResult(BaseModel):
     missing_coverage: List[CoverageItem]
     holes_note: str
 
+
+# ---------- Калькулятор ОСАГО (Тимофей) ----------
+
+
+class OsagoCalcRequest(BaseModel):
+    city: str = Field(min_length=2, max_length=100, description="Город прописки собственника")
+    horsepower: int = Field(gt=0, le=2000, description="Мощность двигателя, л.с.")
+    unrestricted: bool = Field(default=False, description="Полис без ограничений (КВС не применяется)")
+    age: Optional[int] = Field(default=None, ge=18, le=99, description="Возраст водителя, полных лет")
+    experience: Optional[int] = Field(default=None, ge=0, le=81, description="Водительский стаж, полных лет")
+    kbm_class: str = Field(default="3", description='Класс бонус-малус: "M" или "0".."13"')
+    months: int = Field(default=12, ge=3, le=12, description="Период использования, месяцев")
+
+
+class OsagoCoefficients(BaseModel):
+    KT: float
+    KBM: float
+    KVS: Optional[float]
+    KO: float
+    KM: float
+    KS: float
+
+
+class OsagoPrices(BaseModel):
+    min_price: int
+    typical_price: int
+    max_price: int
+
+
+class OsagoCalcResult(BaseModel):
+    coefficients: OsagoCoefficients
+    prices: OsagoPrices
+    note: str = Field(default="", description="Справедливая вилка по коридору базовой ставки ТБ")
+
+
+# ---------- КАСКО и генератор полиса (Тимофей) ----------
+
+
+class KaskoCalcRequest(BaseModel):
+    car_value: int = Field(gt=10_000, le=50_000_000, description="Страховая сумма (стоимость ТС), ₽")
+    franchise: int = Field(default=0, ge=0, le=5_000_000, description="Безусловная франшиза, ₽")
+    actual_premium: Optional[int] = Field(default=None, gt=0, description="Премия из полиса — для вердикта о переплате")
+
+
+class KaskoRates(BaseModel):
+    min_rate: float = Field(description="Доля страховой суммы, минимальная")
+    typical_rate: float
+    max_rate: float
+
+
+class KaskoCalcResult(BaseModel):
+    rates: KaskoRates
+    prices: OsagoPrices
+    verdict: Optional[str] = Field(default=None, description="overpaid | market | suspiciously_cheap (если передана actual_premium)")
+    note: str
+
+
+class GeneratePolicyRequest(BaseModel):
+    car_value: int = Field(gt=10_000, le=50_000_000, description="Страховая сумма, ₽")
+    premium: int = Field(gt=0, le=10_000_000, description="Страховая премия, ₽ — впишем в реквизиты")
+    franchise: int = Field(default=20_000, ge=0, le=5_000_000, description="Безусловная франшиза, ₽")
+

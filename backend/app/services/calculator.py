@@ -1,0 +1,265 @@
+"""Калькулятор ОСАГО по тарифам Банка России.
+
+Правовая база (сверено 2026-12-09): Указание № 7204-У от 09.10.2025
+(в силе с 09.12.2025, заменило № 6007-У); КТ-таблица — с изменениями
+№ 7349-У от 04.05.2026 (в силе с 22.06.2026, снижены КТ Новосибирской
+области). КТ-таблица (361 строка) лежит в data/osago_kt.csv — там же её
+и обновлять.
+
+Формула (п. 14 прил. 4 к № 7204-У): премия = ТБ × КТ × КБМ × КВС × КО ×
+КМ × КС — потолка 3×(ТБ×КТ) и коэффициента нарушений КН в № 7204-У нет
+(отменены вместе с № 6007-У). В полисе без ограничений КВС не применяется,
+КО = 3,16 (введено № 6949-У от 27.01.2025, действует в редакции № 7204-У).
+"""
+import csv
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+# Тарифный коридор базовой ставки, легковые B/BE, граждане (₽ за год)
+TB_MIN, TB_TYPICAL, TB_MAX = 1399, 5032, 8665
+
+KO_UNRESTRICTED = 3.16
+
+# КБМ: 15 классов бонус-малус (прил. 2 к 7204-У)
+KBM: Dict[str, float] = {
+    "M": 3.92, "0": 2.94, "1": 2.25, "2": 1.76, "3": 1.17, "4": 1.0,
+    "5": 0.91, "6": 0.83, "7": 0.78, "8": 0.74, "9": 0.68, "10": 0.63,
+    "11": 0.57, "12": 0.52, "13": 0.46,
+}
+
+# КВС (прил. 2 п. 5.1 к 7204-У): легковые, 8 возрастных × 8 стажевых
+# диапазонов, таблица начинается с 18 лет; None — клетки, исключённые из таблицы
+_AGE_BANDS: List[Tuple[int, str]] = [
+    (21, "18-21"), (24, "22-24"), (29, "25-29"), (34, "30-34"),
+    (39, "35-39"), (49, "40-49"), (59, "50-59"), (999, "60+"),
+]
+_EXP_BANDS: List[Tuple[int, str]] = [
+    (0, "0"), (1, "1"), (2, "2"), (4, "3-4"),
+    (6, "5-6"), (9, "7-9"), (14, "10-14"), (999, "15+"),
+]
+_KVS_RAW: Dict[str, Dict[str, Optional[float]]] = {
+    "18-21": {"0": 2.27, "1": 1.92, "2": 1.84, "3-4": 1.65, "5-6": 1.62, "7-9": None, "10-14": None, "15+": None},
+    "22-24": {"0": 1.88, "1": 1.72, "2": 1.71, "3-4": 1.13, "5-6": 1.10, "7-9": 1.09, "10-14": None, "15+": None},
+    "25-29": {"0": 1.72, "1": 1.60, "2": 1.54, "3-4": 1.09, "5-6": 1.08, "7-9": 1.07, "10-14": 1.02, "15+": None},
+    "30-34": {"0": 1.56, "1": 1.50, "2": 1.48, "3-4": 1.05, "5-6": 1.04, "7-9": 1.01, "10-14": 0.97, "15+": 0.95},
+    "35-39": {"0": 1.54, "1": 1.47, "2": 1.46, "3-4": 1.00, "5-6": 0.97, "7-9": 0.95, "10-14": 0.94, "15+": 0.93},
+    "40-49": {"0": 1.50, "1": 1.44, "2": 1.43, "3-4": 0.96, "5-6": 0.95, "7-9": 0.94, "10-14": 0.93, "15+": 0.91},
+    "50-59": {"0": 1.46, "1": 1.40, "2": 1.39, "3-4": 0.93, "5-6": 0.92, "7-9": 0.91, "10-14": 0.90, "15+": 0.86},
+    "60+":   {"0": 1.43, "1": 1.36, "2": 1.35, "3-4": 0.91, "5-6": 0.90, "7-9": 0.89, "10-14": 0.88, "15+": 0.83},
+}
+
+# КМ: мощность, л.с. (граница диапазона, коэффициент)
+_KM_BANDS: List[Tuple[int, float]] = [
+    (50, 0.6), (70, 1.0), (100, 1.1), (120, 1.2), (150, 1.4), (10**9, 1.6),
+]
+
+# КС: период использования, месяцев (коэффициент)
+KS: Dict[int, float] = {3: 0.5, 4: 0.6, 5: 0.65, 6: 0.7, 7: 0.8, 8: 0.9, 9: 0.95, 10: 1.0, 11: 1.0, 12: 1.0}
+
+_KT_FILE = Path(__file__).resolve().parents[3] / "data" / "osago_kt.csv"
+_KT_EXAMPLES = "Москва, Санкт-Петербург, Новосибирск, Екатеринбург, Казань"
+
+
+def _norm(name: str) -> str:
+    return name.strip().lower().replace("ё", "е")
+
+
+def _load_kt() -> Dict[str, List[Tuple[str, float]]]:
+    """city → [(регион, КТ)]; города с одинаковым именем в разных регионах дают список."""
+    kt: Dict[str, List[Tuple[str, float]]] = {}
+    with open(_KT_FILE, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            region, _, city = row["key"].partition(": ")
+            if "Прочие" in city:
+                continue
+            kt.setdefault(_norm(city), []).append((region, float(row["value"])))
+    return kt
+
+
+KT = _load_kt()
+
+
+def _kt(city: str) -> float:
+    entries = KT.get(_norm(city), [])
+    if ": " in city:  # явное уточнение региона: «Амурская область: Благовещенск»
+        region, _, tail = city.partition(": ")
+        entries = [
+            (r, v) for r, v in KT.get(_norm(tail), [])
+            if _norm(r) == _norm(region)
+        ]
+    if not entries:
+        raise ValueError(
+            f"Город '{city}' не найден в таблице КТ. Примеры поддерживаемых: {_KT_EXAMPLES}"
+        )
+    if len(entries) > 1:
+        options = "; ".join(f"«{region}: {city}» (КТ {value})" for region, value in entries)
+        raise ValueError(
+            f"Город '{city}' встречается в нескольких регионах: {options}. "
+            "Передайте город вместе с регионом"
+        )
+    return entries[0][1]
+
+
+def _kvs(age: int, experience: int) -> float:
+    age_band = next(band for limit, band in _AGE_BANDS if age <= limit)
+    exp_band = next(band for limit, band in _EXP_BANDS if experience <= limit)
+    value = _KVS_RAW[age_band][exp_band]
+    if value is None:
+        raise ValueError(
+            f"Сочетание возраста {age} и стажа {experience} отсутствует в таблице КВС"
+        )
+    return value
+
+
+def _km(horsepower: int) -> float:
+    for limit, factor in _KM_BANDS:
+        if horsepower <= limit:
+            return factor
+    return _KM_BANDS[-1][1]  # недостижимо, последний диапазон открыт
+
+
+def calc_osago(
+    city: str,
+    horsepower: int,
+    unrestricted: bool = False,
+    age: Optional[int] = None,
+    experience: Optional[int] = None,
+    kbm_class: str = "3",
+    months: int = 12,
+) -> dict:
+    """Справедливая вилка цены ОСАГО: min/typical/max по коридору базовой ставки."""
+    if kbm_class.strip().upper() not in KBM:
+        allowed = ", ".join(KBM)
+        raise ValueError(f"Неизвестный класс КБМ '{kbm_class}'. Допустимые: {allowed}")
+
+    kt = _kt(city)
+    kbm = KBM[kbm_class.strip().upper()]
+    km = _km(horsepower)
+    ks = KS[months]
+
+    if unrestricted:
+        ko, kvs = KO_UNRESTRICTED, None
+    else:
+        if age is None or experience is None:
+            raise ValueError("Укажите age и experience либо передайте unrestricted=true")
+        if age < 18:
+            raise ValueError("Категория B/BE: водитель не может быть моложе 18 лет")
+        if experience > age - 18:
+            raise ValueError(
+                f"Стаж {experience} недостижим в возрасте {age}: права категории B выдаются с 18 лет"
+            )
+        ko, kvs = 1.0, _kvs(age, experience)
+
+    def price(tb: int) -> int:
+        return round(tb * kt * kbm * (kvs if kvs is not None else 1.0) * ko * km * ks)
+
+    return {
+        "coefficients": {
+            "KT": kt, "KBM": kbm, "KVS": kvs, "KO": ko,
+            "KM": km, "KS": ks,
+        },
+        "prices": {
+            "min_price": price(TB_MIN),
+            "typical_price": price(TB_TYPICAL),
+            "max_price": price(TB_MAX),
+        },
+    }
+
+
+# ---------- КАСКО: справедливая вилка (эвристика) ----------
+# shortcut: среднерыночный коридор ставок КАСКО, не методика ЦБ (КАСКО
+# государством не тарифицируется); заменить на CatBoost, когда будет модель Артёма
+KASKO_RATE_MIN, KASKO_RATE_TYPICAL, KASKO_RATE_MAX = 0.040, 0.055, 0.070
+
+
+def kasko_fair_price(car_value: int, franchise: int = 0, actual_premium: Optional[int] = None) -> dict:
+    """Вилка справедливой цены КАСКО: ставка от страховой суммы минус франшиза."""
+    if car_value <= 0:
+        raise ValueError("Страховая сумма должна быть положительной")
+    if franchise < 0:
+        raise ValueError("Франшиза не может быть отрицательной")
+
+    # франшиза делит убытки со страховщиком — пропорционально снижает ставку
+    discount = 1 - 0.5 * min(franchise / car_value, 0.4)
+    rates = {
+        "min_rate": KASKO_RATE_MIN * discount,
+        "typical_rate": KASKO_RATE_TYPICAL * discount,
+        "max_rate": KASKO_RATE_MAX * discount,
+    }
+    prices = {
+        "min_price": round(car_value * rates["min_rate"]),
+        "typical_price": round(car_value * rates["typical_rate"]),
+        "max_price": round(car_value * rates["max_rate"]),
+    }
+
+    verdict = None
+    if actual_premium is not None:
+        ratio = actual_premium / prices["typical_price"]
+        if ratio >= 1.25:
+            verdict = "overpaid"
+        elif ratio <= 0.75:
+            verdict = "suspiciously_cheap"
+        else:
+            verdict = "market"
+
+    return {
+        "rates": rates,
+        "prices": prices,
+        "verdict": verdict,
+        "note": "Эвристика: среднерыночный коридор ставок КАСКО 4–7% годовых "
+                "от страховой суммы (не тариф конкретной СК); после обучения "
+                "CatBoost оценка будет уточняться моделью",
+    }
+
+
+# ---------- Премия из текста полиса vs справедливая цена ----------
+
+_PREMIUM_RE = r"страхова[яй]\s+премия\D{0,60}?(\d[\d\s\u00a0]{2,18})"
+_SUM_RE = r"страхова[яй]\s+сумма\D{0,60}?(\d[\d\s\u00a0]{2,18})"
+_FRANCHISE_RE = r"франшиз[аыю]\D{0,60}?(\d[\d\s\u00a0]{2,18})"
+
+
+def _first_int(text: str, pattern: str) -> Optional[int]:
+    import re
+
+    match = re.search(pattern, text, re.IGNORECASE)
+    if not match:
+        return None
+    digits = re.sub(r"\D", "", match.group(1))
+    return int(digits) if digits else None
+
+
+def compare_premium(text: str) -> dict:
+    """Третий вид вердикта: премия из полиса против справедливой вилки КАСКО.
+
+    Ваня использует этот словарь в /policy/score; отчёт — в /policy/report.
+    """
+    if "ОСАГО" in text.upper():
+        return {
+            "found": False,
+            "verdict": None,
+            "note": "Полис ОСАГО: премия тарифицируется указаниями ЦБ — сравните её через /calc/osago",
+        }
+
+    premium = _first_int(text, _PREMIUM_RE)
+    car_value = _first_int(text, _SUM_RE)
+    franchise = _first_int(text, _FRANCHISE_RE) or 0
+    if not premium or not car_value:
+        return {
+            "found": False,
+            "verdict": None,
+            "note": "Страховая премия или страховая сумма в полисе не распознаны",
+        }
+
+    fair = kasko_fair_price(car_value, franchise, actual_premium=premium)
+    ratio = premium / fair["prices"]["typical_price"]
+    return {
+        "found": True,
+        "premium": premium,
+        "car_value": car_value,
+        "franchise": franchise,
+        "fair_prices": fair["prices"],
+        "ratio": round(ratio, 2),
+        "verdict": fair["verdict"],
+        "note": fair["note"],
+    }
