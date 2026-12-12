@@ -10,14 +10,29 @@
 | GET | `/policy/sample` | — | `{text}` |
 | POST | `/policy/parse` | multipart `file` (PDF/TXT, ≤ 10 МБ) **или** form `text` (20..200 000 симв.) | `{chars, sentences, text_preview, text}` |
 | POST | `/policy/analyze` | `{text}` (20..200 000 симв.) | `{coverage[], exclusions[{id, original, category, human}], extraction_mode: rules\|llm, note}` |
-| POST | `/policy/simulate` | `{text, event_key?}` (20..200 000 симв.) | `1..5 × {event_key, title, verdict: paid\|denied\|hole, reason}` |
-| POST | `/policy/audit` | `{text}` (20..200 000 симв.) | `{missing_coverage[{category, title}], holes_note}` |
+| POST | `/policy/simulate` | `{text, event_key?, question?}` (`text`: 20..200 000 симв., `question`: 3..500 симв.) | `1..5 × {event_key, title, verdict: paid\|denied\|hole, reason, quote?, quote_verified?, confidence?, extraction_mode?, note?}` |
+| POST | `/policy/audit` | `{text}` (20..200 000 симв.) | `{missing_coverage[{category, title}], holes_note, rag_findings[{topic, status: hole\|conflict\|aligned, verdict, source, section, url, quote, quote_verified}], verified_count, rejected_hallucinations, audit_mode, note}` |
+| POST | `/policy/score` | `{text}` (20..200 000 симв.) | `{score: 1..10, max_score: 10, level: good\|warning\|bad, verdict: берите\|есть риски\|не советуем, breakdown{coverage_penalty, exclusions_penalty, price_penalty, coverage_note, exclusions_note, price_note}, deductions[{source, severity, points, category?, reason}], premium_comparison, extraction_mode, note}` |
 | POST | `/policy/compare` | `{text_a, text_b, label_a?, label_b?}` (`text_*`: 20..200 000 симв.) | `{label_a, label_b, categories[{category, title, policy_a_status, policy_b_status, policy_a_exclusions[], policy_b_exclusions[], winner: a\|b\|equal, verdict}], a_worse_in[], b_worse_in[], summary, extraction_mode: rules\|llm, note}` |
-| POST | `/policy/report` | `{text}` (20..200 000 симв.) | PDF-файл `insurance-audit-report.pdf`: покрытие, исключения, симуляция, дыры, справедливая цена |
+| POST | `/policy/report` | `{text}` (20..200 000 симв.) | PDF-файл `insurance-audit-report.pdf`: покрытие, исключения, симуляция, дыры + сверка с корпусом правил (RAG), справедливая цена |
 | POST | `/policy/generate` | `{car_value, premium, franchise?}` | PDF-файл `policy_meridian_demo.pdf`: демо-полис «СК Меридиан» с вашей премией — загрузите его обратно в `/policy/parse` |
 
 События симуляции (5, со слайда кейса): `crash_at_fault`, `theft`,
-`nature`, `drunk_crash`, `glass_no_crash`.
+`nature`, `drunk_crash`, `glass_no_crash`. Если передано поле `question`
+(кастомный вопрос свободным текстом, например «а если я сам поцарапал?»),
+возвращается список из одного элемента с `event_key: "custom_question"`,
+дословной цитатой из полиса `quote` и флагом обратной анти-галлюцинационной
+проверки `quote_verified`.
+
+Оценка полиса `/policy/score` считается строго **детерминированной формулой**
+(не через LLM): старт 10 → вычеты за дыры покрытия по severity → вычеты за
+исключения сверх нормы → вычет за переплату по `calculator.compare_premium`.
+Границы карточки UI: `8–10` (`good`, «берите»), `5–7` (`warning`, «есть риски»),
+`1–4` (`bad`, «не советуем»).
+
+Аудит `/policy/audit` объединяет эталон `data/base_rules.json` и граф
+LangGraph по базе ChromaDB (`data/rules_raw/`): `retrieve → extract → verify → verdict`.
+Узел `verify` отбрасывает любые неподтверждённые цитаты (`rejected_hallucinations`).
 
 ## Калькулятор ОСАГО (Тимофей)
 

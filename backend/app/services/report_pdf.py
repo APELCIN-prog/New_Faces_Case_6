@@ -110,6 +110,19 @@ def build_report_pdf(
     else:
         story.append(Paragraph("Дыр против базы правил не найдено", verdict_paid))
 
+    rag_findings = audit.get("rag_findings") or []
+    if rag_findings:
+        story.append(Paragraph("СВЕРКА С НОРМАТИВНЫМ КОРПУСОМ (RAG, ВЕРИФИЦИРОВАНО)", h2))
+        for finding in rag_findings:
+            f_style = verdict_paid if finding.get("status") == "aligned" else verdict_bad
+            story.append(
+                Paragraph(
+                    f"• {finding.get('topic', 'Норма')} [{finding.get('section', '')}]",
+                    f_style,
+                )
+            )
+            story.append(Paragraph(f"   {finding.get('verdict', '')}", bullet))
+
     story.append(Paragraph("ЦЕНА: СПРАВЕДЛИВАЯ ВИЛКА", h2))
     if premium_comparison.get("found"):
         p = premium_comparison

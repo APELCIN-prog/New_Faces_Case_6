@@ -477,6 +477,297 @@ def test_index_rules_cli_script(tmp_path, capsys):
     assert "ДМС" in captured.out
 
 
+# ---------- Оценка полиса 1–10 (/api/v1/policy/score) ----------
+
+
+def test_score_good_warning_and_bad_bands():
+    # 1) Полный полис «СтрахГарант» → 8..10 («берите», good)
+    r_full = client.post("/api/v1/policy/score", json={"text": FULL})
+    assert r_full.status_code == 200
+    b_full = r_full.json()
+    assert 8 <= b_full["score"] <= 10
+    assert b_full["level"] == "good"
+    assert b_full["verdict"] == "берите"
+    assert b_full["breakdown"]["coverage_penalty"] == 2  # только стихия
+    assert b_full["breakdown"]["exclusions_penalty"] == 0
+    assert b_full["breakdown"]["price_penalty"] == 0
+    assert any(d["category"] == "nature" and d["points"] == -2 for d in b_full["deductions"])
+
+    # 2) Тот же полный полис, но с завышенной премией (1 500 000 ₽, франшиза 10 000 ₽, премия 115 000 ₽) → 5..7 («есть риски»)
+    overpaid_full = FULL + "\nСтраховая премия: 115 000 рублей."
+    r_warn = client.post("/api/v1/policy/score", json={"text": overpaid_full})
+    assert r_warn.status_code == 200
+    b_warn = r_warn.json()
+    assert 5 <= b_warn["score"] <= 7
+    assert b_warn["level"] == "warning"
+    assert b_warn["verdict"] == "есть риски"
+    assert b_warn["breakdown"]["price_penalty"] >= 2
+    assert b_warn["premium_comparison"]["verdict"] == "overpaid"
+    assert any(d["source"] == "price" for d in b_warn["deductions"])
+
+    # 3) Эконом-полис «Меридиан» с завышенной премией 70 000 ₽ → 1..4 («не советуем», bad)
+    overpaid_cheap = CHEAP + "\nСтраховая премия: 70 000 рублей."
+    r_bad = client.post("/api/v1/policy/score", json={"text": overpaid_cheap})
+    assert r_bad.status_code == 200
+    b_bad = r_bad.json()
+    assert 1 <= b_bad["score"] <= 4
+    assert b_bad["level"] == "bad"
+    assert b_bad["verdict"] == "не советуем"
+    assert b_bad["breakdown"]["coverage_penalty"] >= 4
+    assert b_bad["breakdown"]["exclusions_penalty"] >= 2
+    assert b_bad["breakdown"]["price_penalty"] >= 2
+
+
+def test_score_validation_and_llm_fallback(monkeypatch):
+    from app.services import gigachat as gigachat_module
+
+    assert client.post("/api/v1/policy/score", json={"text": "коротко"}).status_code == 422
+
+    monkeypatch.setattr(gigachat_module.gigachat, "enabled", True)
+    monkeypatch.setattr(
+        gigachat_module.gigachat,
+        "chat",
+        lambda *a, **kw: (_ for _ in ()).throw(gigachat_module.GigaChatError("503")),
+    )
+    r = client.post("/api/v1/policy/score", json={"text": FULL})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["score"] == 8
+    assert body["extraction_mode"] == "rules"
+    assert "фолбэк" in body["note"]
+
+
+# ---------- LangGraph RAG-аудит (retrieve → extract → verify → verdict) ----------
+
+
+def test_audit_endpoint_includes_verified_rag_findings_and_feeds_pdf_report():
+    import io
+    from pypdf import PdfReader
+
+    r = client.post("/api/v1/policy/audit", json={"text": CHEAP})
+    assert r.status_code == 200
+    body = r.json()
+
+    # Базовые дыры не сломаны
+    assert {m["category"] for m in body["missing_coverage"]} == {"nature", "glass", "tow", "assistance"}
+    # RAG-контур вернул верифицированные находки из data/rules_raw/
+    assert body["audit_mode"] == "langgraph_rules"
+    assert body["verified_count"] >= 3
+    assert len(body["rag_findings"]) == body["verified_count"]
+    assert body["rejected_hallucinations"] == 0
+
+    for finding in body["rag_findings"]:
+        assert finding["quote_verified"] is True
+        assert finding["quote"]
+        assert finding["source"]
+        assert finding["section"]
+        assert finding["url"].startswith("https://")
+        assert "пересказ" in finding["verdict"].lower()
+
+    # В «Меридиан» выплата 25 рабочих дней против 20 рабочих дней в корпусе РГС № 171 → conflict
+    payout_findings = [f for f in body["rag_findings"] if "выплат" in f["topic"].lower()]
+    assert payout_findings and payout_findings[0]["status"] == "conflict"
+
+    # Проверяем, что те же RAG-данные попадают в PDF-отчёт Тимофея (/api/v1/policy/report)
+    pdf_resp = client.post("/api/v1/policy/report", json={"text": CHEAP})
+    assert pdf_resp.status_code == 200
+    pdf_text = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(pdf_resp.content)).pages)
+    assert "СВЕРКА С НОРМАТИВНЫМ КОРПУСОМ" in pdf_text
+
+
+def test_langgraph_verify_rejects_hallucinated_citations():
+    from app.services.rag_audit import run_rag_audit
+    from app.services.rag_store import RULES_RAW_DIR, load_raw_rule_chunks
+
+    # Берём реальное предложение из корпуса КАСКО и два выдуманных утверждения
+    casco_chunks = [c for c in load_raw_rule_chunks(RULES_RAW_DIR) if c["product"] == "КАСКО"]
+    real_chunk = casco_chunks[0]
+    real_sentence = real_chunk["текст"].split(".")[0] + "."
+
+    class HallucinatingLLM:
+        enabled = True
+
+        def chat(self, system, user, temperature=0.1):
+            return json.dumps(
+                {
+                    "findings": [
+                        {
+                            "chunk_id": real_chunk["id"],
+                            "topic": "Реальная норма из корпуса",
+                            "status": "aligned",
+                            "quote": real_sentence,
+                            "verdict": "Это утверждение опирается на реальный чанк",
+                        },
+                        {
+                            "chunk_id": "fake_gk_999::1",
+                            "topic": "Выдуманная статья закона",
+                            "status": "conflict",
+                            "quote": "По статье 9999 ГК РФ страховщик обязан платить за падение метеорита.",
+                            "verdict": "Галлюцинация №1 с несуществующим источником",
+                        },
+                        {
+                            "chunk_id": real_chunk["id"],
+                            "topic": "Подмена текста в реальном чанке",
+                            "status": "conflict",
+                            "quote": "Страховщик обязан выплатить компенсацию в течение 2 часов наличными.",
+                            "verdict": "Галлюцинация №2 с выдуманной цитатой под реальным id",
+                        },
+                    ]
+                },
+                ensure_ascii=False,
+            )
+
+    res = run_rag_audit(policy_text=FULL, product="casco", llm_client=HallucinatingLLM())
+    assert res["audit_mode"] == "langgraph_llm"
+    assert res["verified_count"] == 1
+    assert res["rejected_hallucinations"] == 2
+    assert res["rag_findings"][0]["topic"] == "Реальная норма из корпуса"
+    assert res["rag_findings"][0]["source"] == real_chunk["источник"]
+
+
+def test_langgraph_verify_recovers_when_all_llm_citations_are_hallucinated():
+    from app.services.rag_audit import run_rag_audit
+
+    class PureHallucinationLLM:
+        enabled = True
+
+        def chat(self, system, user, temperature=0.1):
+            return json.dumps(
+                {
+                    "findings": [
+                        {
+                            "chunk_id": "nonexistent::99",
+                            "topic": "Фейк",
+                            "status": "conflict",
+                            "quote": "Полностью выдуманная цитата, которой нет ни в одном документе.",
+                            "verdict": "Галлюцинация",
+                        }
+                    ]
+                },
+                ensure_ascii=False,
+            )
+
+    res = run_rag_audit(policy_text=CHEAP, product="casco", llm_client=PureHallucinationLLM())
+    assert res["rejected_hallucinations"] == 1
+    assert res["verified_count"] >= 2
+    assert res["audit_mode"] == "langgraph_rules"
+    assert "отклонены шагом verify" in res["note"]
+
+
+def test_audit_falls_back_cleanly_when_rag_store_unavailable():
+    from app.services.auditor import audit_policy
+
+    class BrokenStore:
+        def query(self, *args, **kwargs):
+            raise RuntimeError("ChromaDB unavailable")
+
+    res = audit_policy(CHEAP, product="casco", rag_store=BrokenStore())
+    assert {m["category"] for m in res["missing_coverage"]} == {"nature", "glass", "tow", "assistance"}
+    assert res["audit_mode"] == "base_rules_fallback"
+    assert res["rag_findings"] == []
+    assert "фолбэк" in res["note"].lower()
+
+
+# ---------- Кастомный вопрос в /api/v1/policy/simulate ----------
+
+
+@pytest.mark.parametrize(
+    "question,policy_text,expected_verdict",
+    [
+        ("а если я сам поцарапал?", CHEAP, "paid"),
+        ("а если я сам поцарапал?", SAMPLE, "paid"),
+        ("град побил машину", CHEAP, "denied"),
+        ("град побил машину", FULL, "hole"),
+        ("друг на моей машине поучаствовал в гонке и разбил её", CHEAP, "denied"),
+        ("машину угнали со стоянки", FULL, "paid"),
+        ("соседский ребёнок разбил фару мячом", CHEAP, "denied"),
+        ("фара лопнула от перепада температур", FULL, "paid"),
+        ("сломалось сцепление", CHEAP, "denied"),
+        ("у меня осаго, я врезался в bmw", CHEAP, "hole"),
+    ],
+)
+def test_simulate_custom_question_golden_set(question, policy_text, expected_verdict):
+    limiter = getattr(app.state, "limiter", None)
+    if limiter is not None:
+        limiter.reset()
+
+    r = client.post("/api/v1/policy/simulate", json={"text": policy_text, "question": question})
+    assert r.status_code == 200
+    items = r.json()
+    assert len(items) == 1
+    ans = items[0]
+    assert ans["event_key"] == "custom_question"
+    assert ans["verdict"] == expected_verdict
+    if ans["quote"]:
+        assert ans["quote_verified"] is True
+
+
+def test_simulate_custom_question_llm_quote_verification_and_fallback(monkeypatch):
+    from app.services import gigachat as gigachat_module
+
+    limiter = getattr(app.state, "limiter", None)
+    if limiter is not None:
+        limiter.reset()
+
+    # 1) LLM возвращает дословную цитату из FULL → quote_verified=True
+    real_quote = "Покрывает повреждения стеклянных элементов, фар, люков и зеркал, даже если они получены без ДТП."
+    monkeypatch.setattr(gigachat_module.gigachat, "enabled", True)
+    monkeypatch.setattr(
+        gigachat_module.gigachat,
+        "chat",
+        lambda *a, **kw: json.dumps(
+            {
+                "event": "Треснуло лобовое стекло",
+                "verdict": "paid",
+                "reason": "Стёкла покрываются даже без ДТП.",
+                "quote": real_quote,
+                "confidence": 1.0,
+            },
+            ensure_ascii=False,
+        ),
+    )
+    r_ok = client.post(
+        "/api/v1/policy/simulate",
+        json={"text": FULL, "question": "треснуло лобовое стекло от камня"},
+    )
+    assert r_ok.status_code == 200
+    ans_ok = r_ok.json()[0]
+    assert ans_ok["extraction_mode"] == "llm"
+    assert ans_ok["verdict"] == "paid"
+    assert ans_ok["quote_verified"] is True
+    assert ans_ok["quote"] == real_quote
+
+    # 2) LLM выдумывает цитату, которой нет в полисе → quote скрывается, quote_verified=False
+    monkeypatch.setattr(
+        gigachat_module.gigachat,
+        "chat",
+        lambda *a, **kw: json.dumps(
+            {
+                "event": "Повреждение шин",
+                "verdict": "paid",
+                "reason": "Якобы покрыто.",
+                "quote": "Пункт 99.9: Страховщик бесплатно меняет все четыре шины каждый сезон.",
+                "confidence": 0.95,
+            },
+            ensure_ascii=False,
+        ),
+    )
+    r_halluc = client.post(
+        "/api/v1/policy/simulate",
+        json={"text": FULL, "question": "проколол колесо во дворе"},
+    )
+    assert r_halluc.status_code == 200
+    ans_halluc = r_halluc.json()[0]
+    assert ans_halluc["quote"] == ""
+    assert ans_halluc["quote_verified"] is False
+    assert ans_halluc["confidence"] <= 0.5
+    assert "verify" in ans_halluc["note"]
+
+    # 3) Короткий/пустой вопрос → 422
+    assert client.post("/api/v1/policy/simulate", json={"text": FULL, "question": "  "}).status_code == 422
+
+
+
 
 
 

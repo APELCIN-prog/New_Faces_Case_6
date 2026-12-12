@@ -10,12 +10,13 @@ from app.schemas import (
     PolicyAnalysis,
     PolicyCompareRequest,
     PolicyCompareResult,
+    PolicyScoreResult,
     PolicyTextRequest,
     SimulationResult,
     SimulateRequest,
 )
 from app.security import POLICY_RATE_LIMIT, policy_limiter
-from app.services import auditor, comparator, extractor, simulator
+from app.services import auditor, calculator, comparator, extractor, scorer, simulator
 from app.services.gigachat import GigaChatError
 from app.services.llm import extraction_mode
 from app.services.llm_extract import extract_with_llm
@@ -182,7 +183,7 @@ async def analyze_policy(request: Request, payload: PolicyTextRequest):
 @router.post("/simulate", response_model=list[SimulationResult])
 @policy_limiter.limit(POLICY_RATE_LIMIT)
 async def simulate_policy(request: Request, payload: SimulateRequest):
-    """Шаг 4: симуляция «что если» по 5 событиям."""
+    """Шаг 4: симуляция «что если» по 5 событиям или свободному вопросу клиента."""
     # TODO(@sync: Глеб — уточнить, передавать ли с фронта готовые coverage/exclusions из /analyze, чтобы избежать повторного вызова LLM до кэша P1-4)
     analysis, _, _ = _extract_policy_terms(payload.text)
     return simulator.simulate(
@@ -190,20 +191,43 @@ async def simulate_policy(request: Request, payload: SimulateRequest):
         payload.event_key,
         coverage=analysis["coverage"],
         exclusions=analysis["exclusions"],
+        question=payload.question,
     )
 
 
 @router.post("/audit", response_model=AuditResult)
 @policy_limiter.limit(POLICY_RATE_LIMIT)
 async def audit_policy(request: Request, payload: PolicyTextRequest):
-    """Агент-аудитор «дыр»: полис против базы публичных правил."""
-    analysis, _, _ = _extract_policy_terms(payload.text)
+    """Агент-аудитор «дыр»: эталон base_rules.json + LangGraph RAG-сверка с корпусом правил."""
+    analysis, _, extract_note = _extract_policy_terms(payload.text)
     result = auditor.audit_policy(
         payload.text,
         product="casco",
         coverage=analysis["coverage"],
+        exclusions=analysis["exclusions"],
     )
+    if extract_note:
+        result["note"] = f"{extract_note}; {result.get('note', '')}".strip("; ")
     return AuditResult(**result)
+
+
+@router.post("/score", response_model=PolicyScoreResult)
+@policy_limiter.limit(POLICY_RATE_LIMIT)
+async def score_policy_endpoint(request: Request, payload: PolicyTextRequest):
+    """Оценка полиса 1–10 детерминированной формулой (покрытие / исключения / цена)."""
+    analysis, mode, note = _extract_policy_terms(payload.text)
+    premium_info = calculator.compare_premium(payload.text)
+    scored = scorer.score_policy(
+        text=payload.text,
+        coverage=analysis["coverage"],
+        exclusions=analysis["exclusions"],
+        premium_comparison=premium_info,
+    )
+    return PolicyScoreResult(
+        **scored,
+        extraction_mode=mode,
+        note=note,
+    )
 
 
 @router.post("/compare", response_model=PolicyCompareResult)

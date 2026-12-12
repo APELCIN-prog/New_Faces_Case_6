@@ -55,6 +55,11 @@ class PolicyTextRequest(BaseModel):
 
 class SimulateRequest(PolicyTextRequest):
     event_key: Optional[str] = None
+    question: Optional[str] = Field(
+        default=None,
+        max_length=500,
+        description="Свободный вопрос клиента к полису (если передан — отвечает по тексту полиса с цитатой)",
+    )
 
     @field_validator("event_key")
     @classmethod
@@ -64,17 +69,97 @@ class SimulateRequest(PolicyTextRequest):
             raise ValueError(f"Неизвестный event_key '{value}'. Допустимые значения: {allowed}")
         return value
 
+    @field_validator("question")
+    @classmethod
+    def validate_question(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if len(stripped) < 3:
+            raise ValueError("Вопрос слишком короткий (минимум 3 непробельных символа)")
+        return stripped
+
 
 class SimulationResult(BaseModel):
     event_key: str
     title: str
     verdict: str  # paid | denied | hole
     reason: str
+    quote: str = Field(default="", description="Дословная цитата пункта полиса (для кастомного вопроса)")
+    quote_verified: bool = Field(
+        default=False,
+        description="Подтверждено ли дословное совпадение цитаты с исходным текстом полиса",
+    )
+    confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    extraction_mode: Optional[str] = Field(default=None, description="rules | llm (для кастомного вопроса)")
+    note: str = Field(default="", description="Замечание пайплайна")
+
+
+class RagAuditFinding(BaseModel):
+    topic: str = Field(description="Проверяемый аспект договора (например, франшиза, срок выплаты, сколы)")
+    status: Literal["hole", "conflict", "aligned"] = Field(
+        description="hole — в полисе пробел, conflict — полис жёстче/хуже нормы корпуса, aligned — соответствует"
+    )
+    verdict: str = Field(description="Пояснение сравнения с пометкой о тематическом пересказе корпуса")
+    source: str = Field(description="Источник из шапки файла data/rules_raw/")
+    section: str = Field(description="Раздел/пункт нормативного документа")
+    url: str = Field(default="", description="Прямая ссылка на первоисточник")
+    quote: str = Field(description="Фрагмент из чанка корпуса, прошедший анти-галлюцинационный шаг verify")
+    quote_verified: bool = Field(default=True, description="Результат проверки дословного совпадения на шаге verify")
 
 
 class AuditResult(BaseModel):
     missing_coverage: List[CoverageItem]
     holes_note: str
+    rag_findings: List[RagAuditFinding] = Field(
+        default_factory=list,
+        description="Находки сверки с нормативным корпусом через LangGraph (retrieve → extract → verify → verdict)",
+    )
+    verified_count: int = Field(default=0, description="Число находок, подтверждённых на шаге verify")
+    rejected_hallucinations: int = Field(
+        default=0,
+        description="Число отброшенных на шаге verify неподтверждённых цитат",
+    )
+    audit_mode: str = Field(
+        default="langgraph_rules",
+        description="langgraph_llm | langgraph_rules | base_rules_fallback",
+    )
+    note: str = Field(default="", description="Замечание пайплайна аудита")
+
+
+ScoreSeverity = Literal["high", "medium", "low"]
+ScoreSource = Literal["coverage", "exclusions", "price"]
+ScoreLevel = Literal["good", "warning", "bad"]
+ScoreVerdict = Literal["берите", "есть риски", "не советуем"]
+
+
+class ScoreDeduction(BaseModel):
+    source: ScoreSource
+    severity: ScoreSeverity
+    points: int = Field(lt=0, description="Вычет баллов (отрицательное целое число)")
+    category: Optional[str] = None
+    reason: str = Field(description="Человеческое пояснение вычета (например: «−2: нет покрытия при стихии»)")
+
+
+class ScoreBreakdown(BaseModel):
+    coverage_penalty: int = Field(ge=0, description="Суммарный штраф за дыры покрытия")
+    exclusions_penalty: int = Field(ge=0, description="Суммарный штраф за исключения сверх нормы")
+    price_penalty: int = Field(ge=0, description="Штраф за переплату по калькулятору")
+    coverage_note: str
+    exclusions_note: str
+    price_note: str
+
+
+class PolicyScoreResult(BaseModel):
+    score: int = Field(ge=1, le=10, description="Детерминированная оценка полиса от 1 до 10")
+    max_score: int = 10
+    level: ScoreLevel = Field(description="good (8–10) | warning (5–7) | bad (1–4)")
+    verdict: ScoreVerdict = Field(description="8–10 «берите», 5–7 «есть риски», 1–4 «не советуем»")
+    breakdown: ScoreBreakdown
+    deductions: List[ScoreDeduction]
+    premium_comparison: dict = Field(description="Детали сверки премии из calculator.compare_premium(text)")
+    extraction_mode: str = Field(description="Режим извлечения условий; сама формула оценки всегда детерминированная")
+    note: str = Field(default="")
 
 
 CategoryStatus = Literal["covered", "excluded", "missing"]

@@ -321,3 +321,25 @@ class RulesRAGStore:
                 }
             )
         return results
+
+
+_default_store_cache: Optional[RulesRAGStore] = None
+
+
+def get_default_rag_store(rules_dir: Path = RULES_RAW_DIR) -> RulesRAGStore:
+    """Возвращает готовый к поиску экземпляр RulesRAGStore.
+
+    Если на диске уже создан индекс `data/chroma_db` (через `scripts/index_rules.py`),
+    использует его; иначе поднимает быструю in-memory коллекцию ChromaDB и
+    автоматически индексирует `data/rules_raw/`, чтобы чистый клон и CI работали сразу.
+    """
+    global _default_store_cache
+    if _default_store_cache is not None:
+        return _default_store_cache
+
+    persist_dir = DEFAULT_CHROMA_DIR if DEFAULT_CHROMA_DIR.exists() else None
+    store = RulesRAGStore(persist_dir=persist_dir)
+    if store.count() == 0 and rules_dir.is_dir():
+        store.index_directory(rules_dir)
+    _default_store_cache = store
+    return store

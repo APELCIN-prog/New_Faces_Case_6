@@ -18,7 +18,22 @@ def simulate(
     event_key: Optional[str] = None,
     coverage: Optional[List[Dict]] = None,
     exclusions: Optional[List[Dict]] = None,
+    question: Optional[str] = None,
+    llm_client=None,
 ) -> List[dict]:
+    if question is not None and question.strip():
+        from app.services.question_qa import answer_policy_question
+
+        return [
+            answer_policy_question(
+                policy_text=text,
+                question=question,
+                coverage=coverage,
+                exclusions=exclusions,
+                llm_client=llm_client,
+            )
+        ]
+
     coverage_items = coverage if coverage is not None else extract_coverage(text)
     exclusion_items = exclusions if exclusions is not None else extract_exclusions(text)
     coverage_cats = {c["category"] for c in coverage_items}
