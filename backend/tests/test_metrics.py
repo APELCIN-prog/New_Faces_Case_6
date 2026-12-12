@@ -50,13 +50,13 @@ def test_audit_ablation_goal(report: str):
 
 
 def test_known_misses_are_documented(report: str):
-    """Известные 5 пропусков «Меридиана» обязаны быть в списке FN — это вход
-    для issue Ване (категория other и маркер «не застраховано»)."""
-    for fragment_part in (
-        "такси или в каршеринге",
-        "естественный износ",
-        "моральный вред",
-        "не застраховано",
-        "передаче управления",
-    ):
-        assert fragment_part in report, f"пропуск «{fragment_part}» не задокументирован"
+    """После закрытия issue #17 (маркер «не застрахован» + категория other)
+    все 20 исключений золотого набора извлекаются без пропусков: Recall = 1.00, FN = 0."""
+    import re
+
+    m = re.search(r"Recall извлечения \| ([\d.]+)", report)
+    assert m, "не нашли recall в отчёте"
+    assert float(m.group(1)) == 1.0
+
+    fn_section = report.split("## Пропущенные исключения (FN)", 1)[-1].strip()
+    assert fn_section == "", f"ожидали 0 пропусков (FN=0), но нашли:\n{fn_section}"
