@@ -16,6 +16,7 @@ EXCLUSION_MARKERS = [
     "не распространяется",
     "не признаётся страховым случаем",
     "отказать в выплате",
+    "не застрахован",
 ]
 
 COVERAGE_MARKERS = [
@@ -143,8 +144,6 @@ def extract_exclusions(text: str) -> List[Dict]:
         if not any(marker in low for marker in EXCLUSION_MARKERS):
             continue
         category = _find_category(low)
-        if category == "other":
-            continue
         if sentence in seen_originals:
             continue
         seen_originals.add(sentence)

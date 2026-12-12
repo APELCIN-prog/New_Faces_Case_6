@@ -680,6 +680,8 @@ def test_audit_falls_back_cleanly_when_rag_store_unavailable():
         ("град побил машину", FULL, "hole"),
         ("друг на моей машине поучаствовал в гонке и разбил её", CHEAP, "denied"),
         ("машину угнали со стоянки", FULL, "paid"),
+        ("машину угнали со стоянки", CHEAP, "paid"),
+        ("машину угнали со стоянки", SAMPLE, "paid"),
         ("соседский ребёнок разбил фару мячом", CHEAP, "denied"),
         ("фара лопнула от перепада температур", FULL, "paid"),
         ("сломалось сцепление", CHEAP, "denied"),
@@ -765,6 +767,27 @@ def test_simulate_custom_question_llm_quote_verification_and_fallback(monkeypatc
 
     # 3) Короткий/пустой вопрос → 422
     assert client.post("/api/v1/policy/simulate", json={"text": FULL, "question": "  "}).status_code == 422
+
+
+def test_cheap_policy_extracts_all_12_exclusions_including_other_and_uninsured_equipment():
+    r = client.post("/api/v1/policy/analyze", json={"text": CHEAP})
+    assert r.status_code == 200
+    exclusions = r.json()["exclusions"]
+    assert len(exclusions) == 12
+
+    other_excs = [e for e in exclusions if e["category"] == "other"]
+    assert len(other_excs) == 5
+    originals_joined = "\n".join(e["original"] for e in other_excs)
+    for snippet in (
+        "не застраховано",
+        "моральный вред",
+        "естественный износ",
+        "такси или в каршеринге",
+        "передаче управления",
+    ):
+        assert snippet in originals_joined
+    assert all("Прочие ограничения" in e["human"] for e in other_excs)
+
 
 
 
