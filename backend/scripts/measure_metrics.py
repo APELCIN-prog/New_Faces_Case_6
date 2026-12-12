@@ -93,11 +93,17 @@ def measure_simulation(text: str, golden: dict):
 
 
 def measure_audit_ablation(text: str, golden: dict):
-    """Ц3: полнота дыр аудитором (с базой) против «симуляции без базы»."""
+    """Ц3: полнота дыр аудитором (с базой) против «симуляции без базы».
+
+    Плюс счётчики RAG-контура (retrieve → extract → verify → verdict):
+    verified_count / rejected_hallucinations — анти-галлюцинационные цифры
+    для слайдов; в rules-фолбэке честно 0/0 с audit_mode.
+    """
     standard = {c["category"] for c in load_base_rules()["casco"]["standard_coverage"]}
     golden_holes = standard - golden["coverage"]
 
-    found_audit = {m["category"] for m in audit_policy(text)["missing_coverage"]}
+    audit_result = audit_policy(text)
+    found_audit = {m["category"] for m in audit_result["missing_coverage"]}
     completeness = len(found_audit & golden_holes) / len(golden_holes) if golden_holes else 1.0
 
     sim_verdicts = {s["event_key"]: s["verdict"] for s in simulate(text)}
@@ -112,6 +118,9 @@ def measure_audit_ablation(text: str, golden: dict):
         "audit_completeness": completeness,
         "sim_completeness": sim_completeness,
         "ablation_gain": completeness - sim_completeness,
+        "verified_count": audit_result.get("verified_count", 0),
+        "rejected_hallucinations": audit_result.get("rejected_hallucinations", 0),
+        "audit_mode": audit_result.get("audit_mode", "base_rules_fallback"),
     }
 
 
@@ -143,6 +152,12 @@ def run() -> str:
     sim_c = sum(a["sim_completeness"] for a in ablation.values()) / len(ablation)
     ablation_gain = audit_c - sim_c
 
+    # счётчики RAG-контура (verify): анти-галлюцинационные цифры для слайдов
+    verified_total = sum(a["verified_count"] for a in ablation.values())
+    rejected_total = sum(a["rejected_hallucinations"] for a in ablation.values())
+    rag_modes = {a["audit_mode"] for a in ablation.values()}
+    rag_mode = ", ".join(sorted(rag_modes))
+
     lines = [
         "# Метрики «Страхового разбора» — базовая линия",
         "",
@@ -161,6 +176,10 @@ def run() -> str:
         f"| Ц3. Ablation: без базы (симуляция) | {sim_c:.2f} | — | — |",
         f"| Ц3. Вклад базы правил | +{ablation_gain:.2f} | ≥ +{GOALS['ablation_gain']:.2f} | "
         f"{'✅' if ablation_gain >= GOALS['ablation_gain'] else '❌'} |",
+        f"| Ц3. RAG verify: подтверждено норм | {verified_total} | — | — |",
+        f"| Ц3. RAG verify: отброшено галлюцинаций | {rejected_total} | — | — |",
+        f"| Ц3. RAG-контур | {rag_mode} | — | "
+        f"{'llm-режим' if 'rag' in rag_mode and 'fallback' not in rag_mode else 'фолбэк: база правил'} |",
         "",
         "## По полисам",
         "",
