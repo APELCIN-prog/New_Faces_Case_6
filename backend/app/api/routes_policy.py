@@ -5,9 +5,17 @@ from typing import Dict, Optional, Tuple
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
-from app.schemas import AuditResult, PolicyAnalysis, PolicyTextRequest, SimulationResult, SimulateRequest
+from app.schemas import (
+    AuditResult,
+    PolicyAnalysis,
+    PolicyCompareRequest,
+    PolicyCompareResult,
+    PolicyTextRequest,
+    SimulationResult,
+    SimulateRequest,
+)
 from app.security import POLICY_RATE_LIMIT, policy_limiter
-from app.services import auditor, extractor, simulator
+from app.services import auditor, comparator, extractor, simulator
 from app.services.gigachat import GigaChatError
 from app.services.llm import extraction_mode
 from app.services.llm_extract import extract_with_llm
@@ -196,3 +204,29 @@ async def audit_policy(request: Request, payload: PolicyTextRequest):
         coverage=analysis["coverage"],
     )
     return AuditResult(**result)
+
+
+@router.post("/compare", response_model=PolicyCompareResult)
+@policy_limiter.limit(POLICY_RATE_LIMIT)
+async def compare_policies(request: Request, payload: PolicyCompareRequest):
+    """Сравнение двух полисов по категориям покрытий и исключений."""
+    analysis_a, mode_a, note_a = _extract_policy_terms(payload.text_a)
+    analysis_b, mode_b, note_b = _extract_policy_terms(payload.text_b)
+
+    combined_mode = "llm" if (mode_a == "llm" and mode_b == "llm") else "rules"
+    notes = []
+    for n in (note_a, note_b):
+        if n and n not in notes:
+            notes.append(n)
+
+    comparison = comparator.compare_policies(
+        analysis_a=analysis_a,
+        analysis_b=analysis_b,
+        label_a=payload.label_a,
+        label_b=payload.label_b,
+    )
+    return PolicyCompareResult(
+        **comparison,
+        extraction_mode=combined_mode,
+        note="; ".join(notes),
+    )

@@ -77,6 +77,73 @@ class AuditResult(BaseModel):
     holes_note: str
 
 
+CategoryStatus = Literal["covered", "excluded", "missing"]
+ComparisonWinner = Literal["a", "b", "equal"]
+
+
+class PolicyCompareRequest(BaseModel):
+    text_a: str = Field(
+        min_length=MIN_POLICY_TEXT_LEN,
+        max_length=MAX_POLICY_TEXT_LEN,
+        description="Текст первого полиса (A), от 20 до 200 000 символов",
+    )
+    text_b: str = Field(
+        min_length=MIN_POLICY_TEXT_LEN,
+        max_length=MAX_POLICY_TEXT_LEN,
+        description="Текст второго полиса (B), от 20 до 200 000 символов",
+    )
+    label_a: str = Field(
+        default="Полис A",
+        min_length=1,
+        max_length=80,
+        description="Короткое название первого полиса для вердиктов",
+    )
+    label_b: str = Field(
+        default="Полис B",
+        min_length=1,
+        max_length=80,
+        description="Короткое название второго полиса для вердиктов",
+    )
+
+    @field_validator("text_a", "text_b")
+    @classmethod
+    def validate_non_blank_policy_texts(cls, value: str) -> str:
+        stripped = value.strip()
+        if len(stripped) < MIN_POLICY_TEXT_LEN:
+            raise ValueError("Текст полиса слишком короткий (минимум 20 непробельных символов)")
+        return stripped
+
+    @field_validator("label_a", "label_b")
+    @classmethod
+    def validate_non_blank_labels(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Название полиса не может быть пустым")
+        return stripped
+
+
+class CategoryComparisonItem(BaseModel):
+    category: str
+    title: str
+    policy_a_status: CategoryStatus
+    policy_b_status: CategoryStatus
+    policy_a_exclusions: List[Exclusion] = Field(default_factory=list)
+    policy_b_exclusions: List[Exclusion] = Field(default_factory=list)
+    winner: ComparisonWinner = Field(description="a — первый полис лучше, b — второй лучше, equal — одинаково")
+    verdict: str = Field(description="Пояснение сравнения по категории простым языком")
+
+
+class PolicyCompareResult(BaseModel):
+    label_a: str
+    label_b: str
+    categories: List[CategoryComparisonItem]
+    a_worse_in: List[str] = Field(description="Пункты, по которым полис A уступает полису B")
+    b_worse_in: List[str] = Field(description="Пункты, по которым полис B уступает полису A")
+    summary: str = Field(description="Итоговый вывод сравнения двух полисов")
+    extraction_mode: str = Field(description="rules — демо-фолбэк, llm — GigaChat")
+    note: str = Field(default="", description="Замечание пайплайна (например, о фолбэке)")
+
+
 # ---------- Калькулятор ОСАГО (Тимофей) ----------
 
 

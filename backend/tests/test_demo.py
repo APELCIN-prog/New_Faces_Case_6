@@ -284,4 +284,199 @@ def test_dotenv_loader_populates_missing_vars_without_overriding(tmp_path, monke
     assert os.environ["TEST_EXISTING_VAR"] == "from_os"
 
 
+# ---------- Сравнение полисов (/api/v1/policy/compare) ----------
+
+
+def test_compare_full_vs_cheap_policies():
+    r = client.post(
+        "/api/v1/policy/compare",
+        json={
+            "text_a": FULL,
+            "text_b": CHEAP,
+            "label_a": "СтрахГарант (Полный)",
+            "label_b": "Меридиан (Эконом)",
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["extraction_mode"] == "rules"
+    assert body["label_a"] == "СтрахГарант (Полный)"
+    assert body["label_b"] == "Меридиан (Эконом)"
+
+    by_cat = {item["category"]: item for item in body["categories"]}
+    # В обоих полисах покрыты ДТП и угон
+    assert by_cat["damage"]["winner"] == "equal"
+    assert by_cat["damage"]["policy_a_status"] == "covered"
+    assert by_cat["damage"]["policy_b_status"] == "covered"
+    assert by_cat["theft"]["winner"] == "equal"
+
+    # Стёкла и эвакуация в полном покрыты, в экономе явно исключены
+    for cat in ("glass", "tow"):
+        assert by_cat[cat]["policy_a_status"] == "covered"
+        assert by_cat[cat]["policy_b_status"] == "excluded"
+        assert by_cat[cat]["winner"] == "a"
+
+    # Ассистанс в полном покрыт, в экономе отсутствует («дыра»)
+    assert by_cat["assistance"]["policy_a_status"] == "covered"
+    assert by_cat["assistance"]["policy_b_status"] == "missing"
+    assert by_cat["assistance"]["winner"] == "a"
+
+    # Стихия: в полном не упомянута («дыра»), в экономе прямо исключена
+    assert by_cat["nature"]["policy_a_status"] == "missing"
+    assert by_cat["nature"]["policy_b_status"] == "excluded"
+    assert by_cat["nature"]["winner"] == "a"
+
+    assert len(body["b_worse_in"]) >= 4
+    assert body["a_worse_in"] == []
+    assert "СтрахГарант (Полный)" in body["summary"]
+
+
+def test_compare_identical_policies_returns_equal():
+    r = client.post(
+        "/api/v1/policy/compare",
+        json={"text_a": FULL, "text_b": FULL},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert all(item["winner"] == "equal" for item in body["categories"])
+    assert body["a_worse_in"] == []
+    assert body["b_worse_in"] == []
+
+
+def test_compare_validation_rejects_short_or_oversized_texts():
+    r_short = client.post(
+        "/api/v1/policy/compare",
+        json={"text_a": "коротко", "text_b": FULL},
+    )
+    assert r_short.status_code == 422
+
+    r_blank = client.post(
+        "/api/v1/policy/compare",
+        json={"text_a": FULL, "text_b": " " * 30},
+    )
+    assert r_blank.status_code == 422
+
+    r_long = client.post(
+        "/api/v1/policy/compare",
+        json={"text_a": "А" * 200_001, "text_b": FULL},
+    )
+    assert r_long.status_code == 422
+
+
+def test_compare_uses_llm_and_falls_back_on_error(monkeypatch):
+    from app.services import gigachat as gigachat_module
+
+    responses = iter(
+        [
+            json.dumps(
+                {
+                    "coverage": [
+                        {"category": "damage", "title": "ДТП"},
+                        {"category": "nature", "title": "Стихия"},
+                    ],
+                    "exclusions": [],
+                },
+                ensure_ascii=False,
+            ),
+            json.dumps(
+                {
+                    "coverage": [{"category": "damage", "title": "ДТП"}],
+                    "exclusions": [
+                        {
+                            "original": "Стихийные бедствия не покрываются",
+                            "category": "nature",
+                            "human": "Град и наводнение за ваш счёт.",
+                        }
+                    ],
+                },
+                ensure_ascii=False,
+            ),
+        ]
+    )
+    monkeypatch.setattr(gigachat_module.gigachat, "enabled", True)
+    monkeypatch.setattr(gigachat_module.gigachat, "chat", lambda *a, **kw: next(responses))
+
+    r_ok = client.post("/api/v1/policy/compare", json={"text_a": FULL, "text_b": CHEAP})
+    assert r_ok.status_code == 200
+    body_ok = r_ok.json()
+    assert body_ok["extraction_mode"] == "llm"
+    by_cat = {item["category"]: item for item in body_ok["categories"]}
+    assert by_cat["nature"]["winner"] == "a"
+
+    # Сбой GigaChat → детерминированный rule-based фолбэк с кодом 200 и полем note
+    monkeypatch.setattr(
+        gigachat_module.gigachat,
+        "chat",
+        lambda *a, **kw: (_ for _ in ()).throw(gigachat_module.GigaChatError("timeout")),
+    )
+    r_fb = client.post("/api/v1/policy/compare", json={"text_a": FULL, "text_b": CHEAP})
+    assert r_fb.status_code == 200
+    body_fb = r_fb.json()
+    assert body_fb["extraction_mode"] == "rules"
+    assert "фолбэк" in body_fb["note"]
+
+
+# ---------- Скелет RAG на ChromaDB ----------
+
+
+def test_rag_load_raw_rule_chunks_matches_schema():
+    from app.services.rag_store import RULES_RAW_DIR, load_raw_rule_chunks
+
+    chunks = load_raw_rule_chunks(RULES_RAW_DIR)
+    assert len(chunks) >= 15
+    products = {c["product"] for c in chunks}
+    assert products == {"ОСАГО", "КАСКО", "ДМС"}
+
+    required_keys = {"product", "раздел", "лимит", "текст", "источник"}
+    for chunk in chunks:
+        assert required_keys <= set(chunk.keys())
+        assert chunk["product"] in {"ОСАГО", "КАСКО", "ДМС"}
+        assert chunk["раздел"]
+        assert chunk["текст"]
+        assert chunk["источник"]
+        assert chunk["url"].startswith("https://")
+
+    # Проверяем извлечение лимита срока («20 рабочих дней» в правилах КАСКО РГС № 171)
+    assert any("20 рабочих дней" in c["лимит"] for c in chunks)
+
+
+def test_rag_chromadb_index_and_filtered_query(tmp_path):
+    from app.services.rag_store import RULES_RAW_DIR, RulesRAGStore
+
+    chroma_dir = tmp_path / "chroma_test"
+    store = RulesRAGStore(persist_dir=chroma_dir, collection_name="test_insurance_rules")
+    indexed = store.index_directory(RULES_RAW_DIR)
+    assert indexed >= 15
+    assert store.count() == indexed
+
+    # Повторная индексация идемпотентна (upsert не плодит дубли)
+    store.index_directory(RULES_RAW_DIR)
+    assert store.count() == indexed
+
+    casco_hits = store.query("безусловная франшиза и сколы стекла", product="casco", n_results=3)
+    assert len(casco_hits) >= 1
+    assert all(h["product"] == "КАСКО" for h in casco_hits)
+    assert any("франшиз" in h["текст"].lower() or "скол" in h["текст"].lower() for h in casco_hits)
+
+    osago_hits = store.query("оформление ДТП без полиции европротокол", product="ОСАГО", n_results=3)
+    assert len(osago_hits) >= 1
+    assert all(h["product"] == "ОСАГО" for h in osago_hits)
+    assert any("полици" in h["текст"].lower() or "европротокол" in h["текст"].lower() for h in osago_hits)
+
+
+def test_index_rules_cli_script(tmp_path, capsys):
+    from scripts.index_rules import main as index_rules_main
+
+    target_dir = tmp_path / "cli_chroma"
+    rc = index_rules_main(["--persist-dir", str(target_dir)])
+    assert rc == 0
+    captured = capsys.readouterr()
+    assert "Проиндексировано" in captured.out
+    assert "КАСКО" in captured.out
+    assert "ОСАГО" in captured.out
+    assert "ДМС" in captured.out
+
+
+
+
 
