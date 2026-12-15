@@ -214,7 +214,7 @@
     <a class="link" href="#policy">Разбор</a>
     <a class="link" href="#compare">Сравнение</a>
     <a class="link" href="#calc">Калькуляторы</a>
-    <button class="btn small" onclick="document.getElementById('loadSample').click()">Загрузить полис</button>
+    <button class="btn small" onclick="showSample()">Загрузить полис</button>
   </div>
 </header>
 
@@ -224,7 +224,7 @@
     <h1 class="reveal" style="--i:1">Прочитайте полис за <em>5 минут</em>, а&nbsp;не&nbsp;за&nbsp;5&nbsp;часов</h1>
     <p class="lead reveal" style="--i:2">Загрузите полис КАСКО или ОСАГО — сервис переведёт условия на человеческий язык, оценит полис от 1 до 10, найдёт «дыры» против правил ЦБ и покажет, что произойдёт при типовых событиях.</p>
     <div class="cta reveal" style="--i:3">
-      <button class="btn" onclick="document.getElementById('loadSample').click()">Показать на примере <span class="arr">→</span></button>
+      <button class="btn" onclick="showSample()">Показать на примере <span class="arr">→</span></button>
       <button class="btn ghost" onclick="document.getElementById('policy').scrollIntoView({behavior:'smooth'})">Загрузить свой полис</button>
     </div>
     <div class="stats reveal" style="--i:4">
@@ -469,6 +469,10 @@ async function loadPolicy(id, message) {
 }
 $('loadSample').onclick = () => loadPolicy('strakhgarant', 'Полис «СК СтрахГарант» загружен — нажмите «Проанализировать»');
 $('loadSampleCheap').onclick = () => loadPolicy('meridian', 'Полис «СК Меридиан» (эконом) загружен — нажмите «Проанализировать»');
+function showSample() {
+  $('loadSample').click();
+  $('policy').scrollIntoView({ behavior: 'smooth' });
+}
 
 async function sampleInto(textareaId, id) {
   if (!SAMPLES[id]) {
