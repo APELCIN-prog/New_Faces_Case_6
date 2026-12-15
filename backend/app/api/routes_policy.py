@@ -168,6 +168,16 @@ def _extract_policy_terms(text: str) -> Tuple[Dict, str, str]:
     return analysis, mode, note
 
 
+def _detect_product(text: str) -> str:
+    """Продукт по упоминанию в тексте: от него зависит эталон базы правил."""
+    upper = text[:2000].upper()
+    if "ОСАГО" in upper:
+        return "osago"
+    if "ДМС" in upper:
+        return "dms"
+    return "casco"
+
+
 @router.post("/analyze", response_model=PolicyAnalysis)
 @policy_limiter.limit(POLICY_RATE_LIMIT)
 async def analyze_policy(request: Request, payload: PolicyTextRequest):
@@ -184,6 +194,11 @@ async def analyze_policy(request: Request, payload: PolicyTextRequest):
 @policy_limiter.limit(POLICY_RATE_LIMIT)
 async def simulate_policy(request: Request, payload: SimulateRequest):
     """Шаг 4: симуляция «что если» по 5 событиям или свободному вопросу клиента."""
+    if payload.event_key and payload.question:
+        raise HTTPException(
+            status_code=422,
+            detail="Выберите одно: типовое событие (event_key) или свой вопрос (question)",
+        )
     # TODO(@sync: Глеб — уточнить, передавать ли с фронта готовые coverage/exclusions из /analyze, чтобы избежать повторного вызова LLM до кэша P1-4)
     analysis, _, _ = _extract_policy_terms(payload.text)
     return simulator.simulate(
@@ -202,7 +217,7 @@ async def audit_policy(request: Request, payload: PolicyTextRequest):
     analysis, _, extract_note = _extract_policy_terms(payload.text)
     result = auditor.audit_policy(
         payload.text,
-        product="casco",
+        product=_detect_product(payload.text),
         coverage=analysis["coverage"],
         exclusions=analysis["exclusions"],
     )
@@ -222,6 +237,7 @@ async def score_policy_endpoint(request: Request, payload: PolicyTextRequest):
         coverage=analysis["coverage"],
         exclusions=analysis["exclusions"],
         premium_comparison=premium_info,
+        product=_detect_product(payload.text),
     )
     return PolicyScoreResult(
         **scored,

@@ -17,7 +17,7 @@
   body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; }
 
   header { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-  .nav { max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 28px; }
+  .nav { max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 22px; }
   .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; }
   .brand .logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #2FB94D, #0E7A24); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(33,160,56,.35); }
   .brand small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
@@ -31,7 +31,7 @@
   .btn.small { padding: 9px 16px; border-radius: 10px; font-size: 14px; }
   .btn:disabled { opacity: .55; cursor: progress; }
 
-  .hero { max-width: 1120px; margin: 0 auto; padding: 64px 24px 40px; display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; }
+  .hero { max-width: 1120px; margin: 0 auto; padding: 56px 24px 36px; display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; }
   .hero h1 { font-size: clamp(30px, 4.6vw, 46px); line-height: 1.15; letter-spacing: -.02em; }
   .hero h1 em { font-style: normal; color: var(--green-dark); }
   .hero p.lead { margin-top: 16px; font-size: 17px; color: var(--muted); max-width: 520px; }
@@ -57,16 +57,18 @@
   textarea:focus { outline: none; border-color: var(--green); background: #fff; }
   input, select { border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 12px; font: inherit; width: 100%; background: #FBFCFB; }
   input:focus, select:focus { outline: none; border-color: var(--green); background: #fff; }
+  input[type="checkbox"] { width: auto; }
   label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 5px; }
   .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
-  .badge.paid { background: var(--green-soft); color: var(--green-dark); }
-  .badge.denied { background: var(--danger-soft); color: var(--danger); }
-  .badge.hole { background: var(--violet-soft); color: var(--violet); }
+  .badge.paid, .badge.aligned, .badge.covered { background: var(--green-soft); color: var(--green-dark); }
+  .badge.denied, .badge.conflict, .badge.excluded { background: var(--danger-soft); color: var(--danger); }
+  .badge.hole, .badge.missing { background: var(--violet-soft); color: var(--violet); }
   .list { display: grid; gap: 10px; margin-top: 16px; }
   .item { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; background: #FBFCFB; }
   .item .human { color: var(--green-dark); margin-top: 6px; font-weight: 500; }
   .item .cat { float: right; }
+  .item .quote { margin-top: 6px; padding: 8px 10px; border-left: 3px solid var(--line); color: var(--muted); font-size: 13px; }
   .result { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin-top: 16px; }
   .breakdown { margin-top: 8px; font-size: 13px; color: var(--muted); }
   .alert { margin-top: 12px; padding: 11px 14px; border-radius: 10px; font-size: 14px; }
@@ -74,6 +76,27 @@
   .alert.info { background: var(--amber-soft); color: var(--amber); }
   .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; display: inline-block; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  .score-hero { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+  .score-num { flex: none; width: 86px; height: 86px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 800; color: #fff; background: var(--muted); }
+  .score-num.good { background: var(--green); }
+  .score-num.warning { background: #D99A00; }
+  .score-num.bad { background: var(--danger); }
+  .verdict { font-size: 22px; font-weight: 800; }
+  .deduction { display: flex; gap: 10px; align-items: baseline; }
+  .deduction .pts { flex: none; font-weight: 700; color: var(--danger); min-width: 34px; }
+  .price-line { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .price-chip { background: var(--green-soft); color: var(--green-dark); border-radius: 10px; padding: 8px 14px; }
+  .price-chip b { display: block; font-size: 17px; }
+  .price-chip span { font-size: 11px; }
+  table.cmp { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+  table.cmp th, table.cmp td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  table.cmp th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { background: var(--amber-soft); color: var(--amber); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  .coeffs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .coeff { background: #F0F4F1; border-radius: 8px; padding: 4px 10px; font-size: 13px; }
+  .coeff b { color: var(--green-dark); }
   footer { border-top: 1px solid var(--line); background: #fff; }
   footer .inner { max-width: 1120px; margin: 0 auto; padding: 22px 24px; display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between; color: var(--muted); font-size: 13px; }
   @media (max-width: 860px) { .hero, .grid2, .fields { grid-template-columns: 1fr; } .hero { padding-top: 40px; } }
@@ -87,37 +110,39 @@
       <div>Страховой разбор<small>полис — человеческим языком</small></div>
     </div>
     <span class="spacer"></span>
-    <a class="link" href="#policy">Анализ полиса</a>
-    <button class="btn small" onclick="document.getElementById('policyText').focus()">Загрузить полис</button>
+    <a class="link" href="#policy">Разбор</a>
+    <a class="link" href="#compare">Сравнение</a>
+    <a class="link" href="#calc">Калькуляторы</a>
+    <button class="btn small" onclick="document.getElementById('loadSample').click()">Загрузить полис</button>
   </div>
 </header>
 
 <section class="hero">
   <div>
     <h1>Прочитайте полис за <em>5 минут</em>, а не за 5 часов</h1>
-    <p class="lead">Загрузите полис КАСКО — сервис переведёт его условия на человеческий язык, покажет исключения, найдёт «дыры» в покрытии и покажет, что произойдёт при пяти типовых событиях.</p>
+    <p class="lead">Загрузите полис КАСКО или ОСАГО — сервис переведёт условия на человеческий язык, оценит полис от 1 до 10, найдёт «дыры» против правил ЦБ и покажет, что произойдёт при типовых событиях.</p>
     <div class="cta">
       <button class="btn" onclick="document.getElementById('loadSample').click()">Показать на примере</button>
       <button class="btn ghost" onclick="document.getElementById('policy').scrollIntoView({behavior:'smooth'})">Загрузить свой полис</button>
     </div>
     <div class="stats">
-      <div><b>5</b><span>событий в симуляции</span></div>
-      <div><b>6</b><span>эталонных пунктов в аудите</span></div>
-      <div><b>≤ 0.85</b><span>цель точности извлечения</span></div>
+      <div><b>1–10</b><span>оценка полиса с пояснением</span></div>
+      <div><b>5</b><span>событий + свой вопрос</span></div>
+      <div><b>100%</b><span>цитат проходят проверку verify</span></div>
     </div>
   </div>
   <div class="hero-art">
-    <div class="row"><div class="ic">📄</div><div><b>Полис PDF</b><span>любой бланк КАСКО</span></div></div>
+    <div class="row"><div class="ic">📄</div><div><b>Полис PDF</b><span>любой бланк КАСКО / ОСАГО</span></div></div>
     <div class="row ok"><div class="ic">✅</div><div><b>«Если водитель был пьян — в выплате откажут»</b><span>исключение простым языком</span></div></div>
-    <div class="row ok"><div class="ic">🕳️</div><div><b>«Огонь и стихия не покрыты»</b><span>найденная дыра в полисе</span></div></div>
-    <div class="row ok"><div class="ic">💡</div><div><b>«ДТП по вашей вине — выплата»</b><span>симуляция «что если»</span></div></div>
+    <div class="row ok"><div class="ic">🕳️</div><div><b>«Огонь и стихия не покрыты»</b><span>дыра, найденная сверкой с правилами ЦБ</span></div></div>
+    <div class="row ok"><div class="ic">💡</div><div><b>«Оценка: 4/10 — не советуем»</b><span>детерминированная формула, не мнение ИИ</span></div></div>
   </div>
 </section>
 
 <main>
   <div class="card" id="policy">
     <h2><span class="step">1</span> Загрузите полис</h2>
-    <p class="muted">Файл PDF с текстовым слоем или скопированный текст.</p>
+    <p class="muted">Файл PDF с текстовым слоем или скопированный текст. Полис не сохраняется на сервере.</p>
     <div class="row">
       <input type="file" id="file" accept=".pdf,.txt" style="max-width:340px">
       <button class="btn ghost small" id="loadSample">Полис «СтрахГарант»</button>
@@ -126,9 +151,11 @@
     <div class="row"><textarea id="policyText" placeholder="Вставьте текст полиса…"></textarea></div>
     <div class="row">
       <button class="btn" id="analyze">Проанализировать полис</button>
+      <button class="btn ghost" id="score">Оценить 1–10</button>
+      <button class="btn ghost" id="report">Скачать отчёт (PDF)</button>
       <span id="analyzeStatus" class="muted"></span>
     </div>
-    <div id="exclusions" class="list"></div>
+    <div id="analysisResults" class="list"></div>
   </div>
 
   <div class="grid2">
@@ -137,20 +164,94 @@
       <p class="muted">Пять типовых событий — и что по этому полису произойдёт.</p>
       <div class="row"><button class="btn" id="simulate">Прогнать события</button></div>
       <div id="simResults" class="list"></div>
+      <div class="row" style="margin-top:22px">
+        <input id="question" placeholder="Свой вопрос: «пьяный попал в ДТП — выплатят?»" maxlength="500">
+        <button class="btn small" id="ask">Спросить</button>
+      </div>
+      <div id="qaResult" class="list"></div>
     </div>
     <div class="card">
-      <h2><span class="step">3</span> Аудит покрытия</h2>
-      <p class="muted">Сравнение полиса с эталонным набором пунктов — находим, чего в покрытии не хватает.</p>
-      <div class="row"><button class="btn" id="audit">Проверить полис</button></div>
+      <h2><span class="step">3</span> Аудит против правил ЦБ</h2>
+      <p class="muted">Сверка с нормативным корпусом (cbr.ru и правила страховщиков): каждая находка — с цитатой, прошедшей проверку на галлюцинации.</p>
+      <div class="row"><button class="btn" id="audit">Проверить полис</button><span id="auditMeta" class="muted"></span></div>
       <div id="auditResults" class="list"></div>
     </div>
+  </div>
+
+  <div class="card" id="compare">
+    <h2><span class="step">4</span> Сравнить два полиса</h2>
+    <p class="muted">По пунктам покрытия: что покрыто, что исключено, у кого лучше.</p>
+    <div class="grid2">
+      <div>
+        <label>Полис A</label>
+        <div class="row" style="margin-top:0"><textarea id="textA" style="min-height:110px"></textarea></div>
+        <div class="row"><button class="btn ghost small" id="loadA1">← «СтрахГарант»</button><button class="btn ghost small" id="loadA2">← «Меридиан»</button></div>
+      </div>
+      <div>
+        <label>Полис B</label>
+        <div class="row" style="margin-top:0"><textarea id="textB" style="min-height:110px"></textarea></div>
+        <div class="row"><button class="btn ghost small" id="loadB1">← «СтрахГарант»</button><button class="btn ghost small" id="loadB2">← «Меридиан»</button></div>
+      </div>
+    </div>
+    <div class="row"><button class="btn" id="compareBtn">Сравнить</button><span id="compareStatus" class="muted"></span></div>
+    <div id="compareResults"></div>
+  </div>
+
+  <div class="card" id="calc">
+    <h2><span class="step">5</span> Справедливая цена</h2>
+    <div class="grid2">
+      <div>
+        <h3 style="font-size:16px;margin:6px 0 10px">ОСАГО — по формулам ЦБ</h3>
+        <div class="fields" style="grid-template-columns:1fr 1fr">
+          <div><label>Город</label><input id="oCity" value="Екатеринбург"></div>
+          <div><label>Мощность, л.с.</label><input id="oHp" type="number" value="106"></div>
+          <div><label>Возраст, лет</label><input id="oAge" type="number" value="28"></div>
+          <div><label>Стаж, лет</label><input id="oExp" type="number" value="6"></div>
+          <div><label>Класс КБМ</label><select id="oKbm"></select></div>
+          <div><label>Период, мес.</label><select id="oMonths"></select></div>
+        </div>
+        <div class="row">
+          <label style="display:flex;align-items:center;gap:8px;margin:0;text-transform:none;font-size:14px"><input type="checkbox" id="oUnlimited"> без ограничений (КО 3,16)</label>
+        </div>
+        <div class="row"><button class="btn" id="osagoCalc">Посчитать ОСАГО</button></div>
+        <div id="osagoResult"></div>
+      </div>
+      <div>
+        <h3 style="font-size:16px;margin:6px 0 10px">КАСКО — модель CatBoost</h3>
+        <div class="fields" style="grid-template-columns:1fr 1fr">
+          <div><label>Страховая сумма, ₽</label><input id="kValue" type="number" value="900000"></div>
+          <div><label>Франшиза, ₽</label><input id="kFranchise" type="number" value="20000"></div>
+          <div><label>Возраст авто, лет</label><input id="kCarAge" type="number" value="3"></div>
+          <div><label>Стаж водителя, лет</label><input id="kExp" type="number" value="10"></div>
+          <div><label>Регион</label><select id="kRegion"><option>Москва</option><option>Санкт-Петербург</option><option selected>Екатеринбург</option><option>Другой регион</option></select></div>
+          <div><label>Премия из полиса, ₽ (необяз.)</label><input id="kPremium" type="number" placeholder="например 70000"></div>
+        </div>
+        <div class="row">
+          <label style="display:flex;align-items:center;gap:8px;margin:0;text-transform:none;font-size:14px"><input type="checkbox" id="kAlarm" checked> есть сигнализация</label>
+        </div>
+        <div class="row"><button class="btn" id="kaskoCalc">Посчитать КАСКО</button></div>
+        <div id="kaskoResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="demo">
+    <h2><span class="step">6</span> Демо-цикл «не дай себя надуть»</h2>
+    <p class="muted">Сгенерируйте полис «СК Меридиан» с завышенной премией — и загрузите его обратно в разбор: сервис покажет и переплату, и дыры покрытия.</p>
+    <div class="fields" style="grid-template-columns:repeat(4,1fr);max-width:720px">
+      <div><label>Страховая сумма, ₽</label><input id="gValue" type="number" value="900000"></div>
+      <div><label>Премия, ₽</label><input id="gPremium" type="number" value="70000"></div>
+      <div><label>Франшиза, ₽</label><input id="gFranchise" type="number" value="20000"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn" id="generate" style="width:100%">Сгенерировать PDF-полис</button></div>
+    </div>
+    <div id="generateStatus" class="muted"></div>
   </div>
 </main>
 
 <footer>
   <div class="inner">
-    <div>© 2026 «Страховой разбор»</div>
-    <div>Информация на сайте не является публичной офертой</div>
+    <div>© 2026 «Страховой разбор» · хакатон «Страховой разбор», команда 6</div>
+    <div>Отчёты и вердикты не являются юридическим заключением</div>
   </div>
 </footer>
 
@@ -160,34 +261,70 @@ const setBusy = (btn, busy, label) => {
   btn.disabled = busy;
   btn.innerHTML = busy ? '<span class="spinner"></span> ' + label : label;
 };
-
-$('loadSample').onclick = async () => {
-  await loadPolicy('strakhgarant', 'Полис «СК СтрахГарант» загружен — нажмите «Проанализировать»');
-};
-
-$('loadSampleCheap').onclick = async () => {
-  await loadPolicy('meridian', 'Полис «СК Меридиан» (эконом) загружен — нажмите «Проанализировать»');
-};
-
-async function loadPolicy(id, message) {
-  const btn = id === 'strakhgarant' ? $('loadSample') : $('loadSampleCheap');
-  setBusy(btn, true, 'Загружаем…');
-  try {
-    const r = await fetch('/api/v1/policy/sample?policy=' + id);
-    const j = await r.json();
-    $('policyText').value = j.text;
-    $('analyzeStatus').textContent = message;
-  } finally { setBusy(btn, false, id === 'strakhgarant' ? 'Полис «СтрахГарант»' : 'Полис «Меридиан» (эконом)'); }
-}
-
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n ?? 0).toLocaleString('ru-RU');
 const formatError = j => {
   if (!j) return 'Не удалось обработать запрос.';
   if (typeof j.detail === 'string') return j.detail;
   if (Array.isArray(j.detail) && j.detail.length) return j.detail.map(d => d.msg || JSON.stringify(d)).join('; ');
   return 'Ошибка запроса к сервису.';
 };
+async function postJSON(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => null);
+  return {ok: r.ok, status: r.status, data: j};
+}
 
+// --- КБМ и месяцы для ОСАГО ---
+(function () {
+  const kbm = $('oKbm');
+  for (let i = 13; i >= 0; i--) {
+    const o = document.createElement('option');
+    o.value = String(i); o.textContent = 'класс ' + (i === 0 ? '0' : i);
+    if (i === 3) o.selected = true;
+    kbm.appendChild(o);
+  }
+  const m = document.createElement('option');
+  m.value = 'M'; m.textContent = 'класс M (худший)';
+  kbm.insertBefore(m, kbm.firstChild);
+  const months = $('oMonths');
+  for (let i = 3; i <= 12; i++) {
+    const o = document.createElement('option');
+    o.value = String(i); o.textContent = i + (i === 12 ? ' (год)' : '');
+    if (i === 12) o.selected = true;
+    months.appendChild(o);
+  }
+})();
+
+// --- Загрузка образцов ---
+const SAMPLES = {};
+async function loadPolicy(id, message) {
+  const btn = id === 'strakhgarant' ? $('loadSample') : $('loadSampleCheap');
+  setBusy(btn, true, 'Загружаем…');
+  try {
+    const r = await fetch('/api/v1/policy/sample?policy=' + id);
+    const j = await r.json();
+    SAMPLES[id] = j.text;
+    $('policyText').value = j.text;
+    $('analyzeStatus').textContent = message;
+  } finally { setBusy(btn, false, id === 'strakhgarant' ? 'Полис «СтрахГарант»' : 'Полис «Меридиан» (эконом)'); }
+}
+$('loadSample').onclick = () => loadPolicy('strakhgarant', 'Полис «СК СтрахГарант» загружен — нажмите «Проанализировать»');
+$('loadSampleCheap').onclick = () => loadPolicy('meridian', 'Полис «СК Меридиан» (эконом) загружен — нажмите «Проанализировать»');
+
+async function sampleInto(textareaId, id) {
+  if (!SAMPLES[id]) {
+    const r = await fetch('/api/v1/policy/sample?policy=' + id);
+    SAMPLES[id] = (await r.json()).text;
+  }
+  $(textareaId).value = SAMPLES[id];
+}
+$('loadA1').onclick = () => sampleInto('textA', 'strakhgarant');
+$('loadA2').onclick = () => sampleInto('textA', 'meridian');
+$('loadB1').onclick = () => sampleInto('textB', 'strakhgarant');
+$('loadB2').onclick = () => sampleInto('textB', 'meridian');
+
+// --- Загрузка файла ---
 $('file').onchange = async () => {
   const f = $('file').files[0];
   if (!f) return;
@@ -195,13 +332,13 @@ $('file').onchange = async () => {
   form.append('file', f);
   setBusy($('analyze'), true, 'Читаем файл…');
   $('analyzeStatus').textContent = `Распознаём файл «${f.name}»…`;
-  $('exclusions').innerHTML = '';
+  $('analysisResults').innerHTML = '';
   try {
     const r = await fetch('/api/v1/policy/parse', {method: 'POST', body: form});
     const j = await r.json().catch(() => null);
     if (!r.ok) {
       $('analyzeStatus').textContent = '';
-      $('exclusions').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(j))}</div>`;
+      $('analysisResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(j))}</div>`;
       $('file').value = '';
       return;
     }
@@ -209,58 +346,261 @@ $('file').onchange = async () => {
     $('analyzeStatus').textContent = `Файл «${f.name}» распознан (${j.chars} симв., ${j.sentences} предл.) — нажмите «Проанализировать полис»`;
   } catch (err) {
     $('analyzeStatus').textContent = '';
-    $('exclusions').innerHTML = '<div class="item" style="color:var(--danger)">Не удалось отправить файл на разбор. Проверьте, что сервер запущен.</div>';
+    $('analysisResults').innerHTML = '<div class="item" style="color:var(--danger)">Не удалось отправить файл на разбор. Проверьте, что сервер запущен.</div>';
     $('file').value = '';
   } finally {
     setBusy($('analyze'), false, 'Проанализировать полис');
   }
 };
 
+// --- Анализ: покрытие + исключения ---
+const needText = () => {
+  if ($('policyText').value.trim().length >= 20) return true;
+  $('analysisResults').innerHTML = '<div class="item" style="color:var(--danger)">Сначала вставьте текст полиса (минимум 20 символов) — например, кнопкой «Полис „СтрахГарант“».</div>';
+  return false;
+};
+
 $('analyze').onclick = async () => {
-  const text = $('policyText').value;
-  if (text.trim().length < 20) {
-    $('analyzeStatus').innerHTML = '';
-    $('exclusions').innerHTML = '<div class="item" style="color:var(--danger)">Вставьте текст полиса — минимум 20 символов.</div>';
-    return;
-  }
+  if (!needText()) return;
   setBusy($('analyze'), true, 'Анализируем…');
   try {
-    const r = await fetch('/api/v1/policy/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
-    const j = await r.json().catch(() => null);
-    if (!r.ok) {
+    const {ok, data} = await postJSON('/api/v1/policy/analyze', {text: $('policyText').value});
+    if (!ok) {
       $('analyzeStatus').textContent = '';
-      $('exclusions').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(j))}</div>`;
+      $('analysisResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`;
       return;
     }
-    const modeLabel = j.extraction_mode === 'llm' ? 'режим: GigaChat' : 'режим: базовые правила';
-    const noteSuffix = j.note ? ` · ${j.note}` : '';
-    $('analyzeStatus').textContent = `Найдено исключений: ${j.exclusions.length} · покрытий: ${j.coverage.length} (${modeLabel}${noteSuffix})`;
-    $('exclusions').innerHTML = j.exclusions.map(e =>
-      `<div class="item"><b>Исключение ${e.id}</b><span class="badge hole cat">${esc(e.category)}</span><div class="muted">${esc(e.original)}</div><div class="human">👤 ${esc(e.human)}</div></div>`).join('');
+    const modeLabel = data.extraction_mode === 'llm' ? 'GigaChat' : 'базовые правила';
+    const noteSuffix = data.note ? ` · ${data.note}` : '';
+    $('analyzeStatus').textContent = `Покрытий: ${data.coverage.length} · исключений: ${data.exclusions.length} (режим: ${modeLabel}${noteSuffix})`;
+    const cov = data.coverage.map(c =>
+      `<div class="item"><span class="badge paid">${esc(c.category)}</span> <b>${esc(c.title)}</b></div>`).join('');
+    const exc = data.exclusions.map(e =>
+      `<div class="item"><span class="badge hole cat">${esc(e.category)}</span><b>Исключение ${esc(e.id)}</b>
+        <div class="muted">${esc(e.original)}</div><div class="human">👤 ${esc(e.human)}</div></div>`).join('');
+    $('analysisResults').innerHTML =
+      (cov ? `<div class="item" style="background:var(--green-soft)"><b>✅ Что покрыто</b></div>${cov}` : '') +
+      (exc ? `<div class="item" style="background:var(--danger-soft)"><b>🚫 Исключения — человеческим языком</b></div>${exc}` : '');
   } finally { setBusy($('analyze'), false, 'Проанализировать полис'); }
 };
 
+// --- Симуляция 5 событий ---
 $('simulate').onclick = async () => {
+  if (!needText()) return;
   setBusy($('simulate'), true, 'Считаем…');
   try {
-    const r = await fetch('/api/v1/policy/simulate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: $('policyText').value})});
-    if (!r.ok) { $('simResults').innerHTML = '<div class="item">Сначала загрузите и проанализируйте полис.</div>'; return; }
-    const j = await r.json();
+    const {ok, data} = await postJSON('/api/v1/policy/simulate', {text: $('policyText').value});
+    if (!ok) { $('simResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
     const badge = v => v === 'paid' ? '<span class="badge paid">выплата</span>' : v === 'denied' ? '<span class="badge denied">отказ</span>' : '<span class="badge hole">дыра</span>';
-    $('simResults').innerHTML = j.map(s => `<div class="item"><b>${s.title}</b> ${badge(s.verdict)}<div class="muted">${s.reason}</div></div>`).join('');
+    $('simResults').innerHTML = data.map(s =>
+      `<div class="item"><b>${esc(s.title)}</b> ${badge(s.verdict)}<div class="muted">${esc(s.reason)}</div></div>`).join('');
   } finally { setBusy($('simulate'), false, 'Прогнать события'); }
 };
 
-$('audit').onclick = async () => {
-  setBusy($('audit'), true, 'Проверяем…');
+// --- Свой вопрос ---
+$('ask').onclick = async () => {
+  const question = $('question').value.trim();
+  if (question.length < 3) { $('qaResult').innerHTML = '<div class="item" style="color:var(--danger)">Введите вопрос (минимум 3 символа).</div>'; return; }
+  if (!needText()) return;
+  setBusy($('ask'), true, 'Думаем…');
   try {
-    const r = await fetch('/api/v1/policy/audit', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: $('policyText').value})});
-    if (!r.ok) { $('auditResults').innerHTML = '<div class="item">Сначала загрузите и проанализируйте полис.</div>'; return; }
-    const j = await r.json();
+    const {ok, data} = await postJSON('/api/v1/policy/simulate', {text: $('policyText').value, question});
+    if (!ok) { $('qaResult').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
+    const s = data[0];
+    const badge = v => v === 'paid' ? '<span class="badge paid">выплата</span>' : v === 'denied' ? '<span class="badge denied">отказ</span>' : '<span class="badge hole">дыра / нет пункта</span>';
+    const conf = s.confidence != null ? ` · уверенность ${(s.confidence * 100).toFixed(0)}%` : '';
+    const verified = s.quote_verified ? ' · <span style="color:var(--green-dark)">цитата проверена ✓</span>' : '';
+    $('qaResult').innerHTML =
+      `<div class="item"><b>${esc(s.title)}</b> ${badge(s.verdict)}<span class="muted">${conf}${verified}</span>
+        <div class="muted">${esc(s.reason)}</div>
+        ${s.quote ? `<div class="quote">«${esc(s.quote)}»</div>` : ''}</div>`;
+  } finally { setBusy($('ask'), false, 'Спросить'); }
+};
+
+// --- Аудит против правил ---
+$('audit').onclick = async () => {
+  if (!needText()) return;
+  setBusy($('audit'), true, 'Сверяем…');
+  try {
+    const {ok, data} = await postJSON('/api/v1/policy/audit', {text: $('policyText').value});
+    if (!ok) { $('auditResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
+    $('auditMeta').textContent = `контур: ${data.audit_mode} · подтверждено: ${data.verified_count} · отброшено галлюцинаций: ${data.rejected_hallucinations}`;
+    const missing = data.missing_coverage.map(m =>
+      `<div class="item">🕳️ Нет покрытия: <b>${esc(m.title)}</b> <span class="badge missing">${esc(m.category)}</span></div>`).join('');
+    const statusBadge = s => s === 'hole' ? '<span class="badge hole">дыра</span>' : s === 'conflict' ? '<span class="badge conflict">жёстче нормы</span>' : '<span class="badge aligned">соответствует</span>';
+    const rag = data.rag_findings.map(f =>
+      `<div class="item"><b>${esc(f.topic)}</b> ${statusBadge(f.status)}
+        <div class="muted">${esc(f.verdict)}</div>
+        ${f.quote ? `<div class="quote">«${esc(f.quote)}»${f.quote_verified ? ' <span style="color:var(--green-dark)">✓ verify</span>' : ''}</div>` : ''}
+        <div class="muted" style="font-size:12px">${esc(f.source)} · ${esc(f.section)}${f.url ? ` · <a href="${esc(f.url)}" target="_blank" rel="noopener">источник ↗</a>` : ''}</div></div>`).join('');
     $('auditResults').innerHTML =
-      `<div class="item">${j.holes_note}</div>` +
-      j.missing_coverage.map(m => `<div class="item">🕳️ Нет покрытия: <b>${m.title}</b></div>`).join('');
+      (missing || '') +
+      (rag ? `<div class="item" style="background:var(--violet-soft)"><b>📜 Сверка с нормативным корпусом (RAG)</b></div>${rag}` : '') +
+      (data.holes_note ? `<div class="alert info">${esc(data.holes_note)}</div>` : '');
   } finally { setBusy($('audit'), false, 'Проверить полис'); }
+};
+
+// --- Оценка 1–10 ---
+$('score').onclick = async () => {
+  if (!needText()) return;
+  setBusy($('score'), true, 'Оцениваем…');
+  try {
+    const {ok, data} = await postJSON('/api/v1/policy/score', {text: $('policyText').value});
+    if (!ok) { $('analysisResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
+    const p = data.premium_comparison || {};
+    const premiumBlock = p.found
+      ? `<div class="item"><b>💰 Премия из полиса: ${fmt(p.premium)} ₽</b>
+          <div class="price-line">
+            <div class="price-chip"><b>${fmt(p.fair_prices.min_price)} ₽</b><span>справедливый минимум</span></div>
+            <div class="price-chip"><b>${fmt(p.fair_prices.typical_price)} ₽</b><span>типичная цена</span></div>
+            <div class="price-chip"><b>${fmt(p.fair_prices.max_price)} ₽</b><span>максимум рынка</span></div>
+          </div>
+          <div class="breakdown">${p.verdict === 'overpaid' ? '<b style="color:var(--danger)">Подозрение на переплату</b>' : p.verdict === 'suspiciously_cheap' ? '<b style="color:var(--amber)">Подозрительно дёшево — проверьте покрытие</b>' : '<b style="color:var(--green-dark)">Цена в рынке</b>'} · отношение к типичной: ${p.ratio}</div>
+          <div class="breakdown">${esc(p.note || '')}</div></div>`
+      : `<div class="item">💰 ${esc(p.note || 'Премия в полисе не распознана — сравнение цены пропущено')}</div>`;
+    const ded = data.deductions.map(d =>
+      `<div class="item deduction"><span class="pts">${d.points}</span><span>${esc(d.reason)}</span></div>`).join('');
+    $('analysisResults').innerHTML =
+      `<div class="item score-hero">
+         <div class="score-num ${data.level}">${data.score}</div>
+         <div><div class="verdict">${esc(data.verdict)}</div>
+           <div class="muted">из ${data.max_score} · формула детерминированная (не мнение ИИ)</div></div>
+       </div>
+       ${ded ? `<div class="item" style="background:var(--amber-soft)"><b>Почему сняты баллы</b></div>${ded}` : ''}
+       ${premiumBlock}`;
+    $('analysisResults').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  } finally { setBusy($('score'), false, 'Оценить 1–10'); }
+};
+
+// --- PDF-отчёт ---
+$('report').onclick = async () => {
+  if (!needText()) return;
+  setBusy($('report'), true, 'Собираем…');
+  try {
+    const r = await fetch('/api/v1/policy/report', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: $('policyText').value})});
+    if (!r.ok) {
+      const j = await r.json().catch(() => null);
+      $('analysisResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(j))}</div>`;
+      return;
+    }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'insurance-audit-report.pdf';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    $('analyzeStatus').textContent = 'Отчёт PDF скачан';
+  } finally { setBusy($('report'), false, 'Скачать отчёт (PDF)'); }
+};
+
+// --- Сравнение ---
+$('compareBtn').onclick = async () => {
+  const text_a = $('textA').value, text_b = $('textB').value;
+  if (text_a.trim().length < 20 || text_b.trim().length < 20) {
+    $('compareStatus').textContent = '';
+    $('compareResults').innerHTML = '<div class="item" style="color:var(--danger)">Заполните оба полиса (кнопки слева подставят образцы).</div>';
+    return;
+  }
+  setBusy($('compareBtn'), true, 'Сравниваем…');
+  try {
+    const {ok, data} = await postJSON('/api/v1/policy/compare', {text_a, text_b, label_a: 'Полис A', label_b: 'Полис B'});
+    if (!ok) { $('compareResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
+    const st = s => s === 'covered' ? '<span class="badge covered">покрыто</span>' : s === 'excluded' ? '<span class="badge excluded">исключено</span>' : '<span class="badge missing">нет пункта</span>';
+    const win = w => w === 'a' ? '<span class="badge paid">A лучше</span>' : w === 'b' ? '<span class="badge paid">B лучше</span>' : '<span class="badge missing">одинаково</span>';
+    const rows = data.categories.map(c =>
+      `<tr><td><b>${esc(c.title)}</b><div class="muted" style="font-size:12px">${esc(c.verdict)}</div></td>
+       <td>${st(c.policy_a_status)}</td><td>${st(c.policy_b_status)}</td><td>${win(c.winner)}</td></tr>`).join('');
+    const chips = arr => arr.length ? `<div class="chips">${arr.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : '';
+    $('compareStatus').textContent = `режим: ${data.extraction_mode}${data.note ? ' · ' + data.note : ''}`;
+    $('compareResults').innerHTML =
+      `<table class="cmp"><tr><th>Пункт</th><th>Полис A</th><th>Полис B</th><th>Итог</th></tr>${rows}</table>` +
+      `<div class="alert info"><b>${esc(data.summary)}</b></div>` +
+      chips(data.a_worse_in.map(x => 'A уступает: ' + x)) +
+      chips(data.b_worse_in.map(x => 'B уступает: ' + x));
+  } finally { setBusy($('compareBtn'), false, 'Сравнить'); }
+};
+
+// --- ОСАГО ---
+$('osagoCalc').onclick = async () => {
+  const body = {
+    city: $('oCity').value.trim(),
+    horsepower: Number($('oHp').value),
+    months: Number($('oMonths').value),
+    kbm_class: $('oKbm').value,
+    unrestricted: $('oUnlimited').checked,
+  };
+  if (!body.unrestricted) { body.age = Number($('oAge').value); body.experience = Number($('oExp').value); }
+  setBusy($('osagoCalc'), true, 'Считаем…');
+  try {
+    const {ok, data} = await postJSON('/api/v1/calc/osago', body);
+    if (!ok) { $('osagoResult').innerHTML = `<div class="alert err">${esc(formatError(data))}</div>`; return; }
+    const c = data.coefficients;
+    $('osagoResult').innerHTML =
+      `<div class="price-line">
+        <div class="price-chip"><b>${fmt(data.prices.min_price)} ₽</b><span>минимум</span></div>
+        <div class="price-chip"><b>${fmt(data.prices.typical_price)} ₽</b><span>типичная</span></div>
+        <div class="price-chip"><b>${fmt(data.prices.max_price)} ₽</b><span>максимум</span></div>
+      </div>
+      <div class="coeffs">${Object.entries(c).map(([k, v]) => `<span class="coeff">${k} <b>${v}</b></span>`).join('')}</div>
+      <div class="breakdown">${esc(data.note || '')} · тарифы ЦБ № 7204-У с изм. 7349-У</div>`;
+  } finally { setBusy($('osagoCalc'), false, 'Посчитать ОСАГО'); }
+};
+
+// --- КАСКО ---
+$('kaskoCalc').onclick = async () => {
+  const premiumRaw = $('kPremium').value;
+  const body = {
+    car_value: Number($('kValue').value),
+    franchise: Number($('kFranchise').value),
+    car_age_years: Number($('kCarAge').value),
+    driver_experience_years: Number($('kExp').value),
+    region: $('kRegion').value,
+    alarm: $('kAlarm').checked,
+    ...(premiumRaw ? {actual_premium: Number(premiumRaw)} : {}),
+  };
+  setBusy($('kaskoCalc'), true, 'Считаем…');
+  try {
+    const {ok, data} = await postJSON('/api/v1/calc/kasko', body);
+    if (!ok) { $('kaskoResult').innerHTML = `<div class="alert err">${esc(formatError(data))}</div>`; return; }
+    const v = data.verdict;
+    const verdictLine = v === 'overpaid' ? '<b style="color:var(--danger)">Подозрение на переплату</b>'
+      : v === 'suspiciously_cheap' ? '<b style="color:var(--amber)">Подозрительно дёшево — проверьте покрытие</b>'
+      : v === 'market' ? '<b style="color:var(--green-dark)">Цена в рынке</b>' : '';
+    $('kaskoResult').innerHTML =
+      `<div class="price-line">
+        <div class="price-chip"><b>${fmt(data.prices.min_price)} ₽</b><span>справедливый минимум</span></div>
+        <div class="price-chip"><b>${fmt(data.prices.typical_price)} ₽</b><span>типичная</span></div>
+        <div class="price-chip"><b>${fmt(data.prices.max_price)} ₽</b><span>максимум</span></div>
+      </div>
+      ${verdictLine ? `<div class="breakdown">${verdictLine}</div>` : ''}
+      <div class="breakdown">${esc(data.note || '')}</div>`;
+  } finally { setBusy($('kaskoCalc'), false, 'Посчитать КАСКО'); }
+};
+
+// --- Генератор демо-полиса ---
+$('generate').onclick = async () => {
+  const body = {
+    car_value: Number($('gValue').value),
+    premium: Number($('gPremium').value),
+    franchise: Number($('gFranchise').value),
+  };
+  if (!body.car_value || !body.premium) { $('generateStatus').textContent = 'Заполните страховую сумму и премию.'; return; }
+  setBusy($('generate'), true, 'Печатаем…');
+  try {
+    const r = await fetch('/api/v1/policy/generate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) {
+      const j = await r.json().catch(() => null);
+      $('generateStatus').textContent = formatError(j);
+      return;
+    }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'policy_meridian_demo.pdf';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    $('generateStatus').innerHTML = 'Полис скачан. Загрузите его в шаг 1 кнопкой выбора файла — и нажмите «Оценить 1–10»: премия ' + fmt(body.premium) + ' ₽ против справедливой вилки будет видна в блоке «Премия из полиса».';
+  } finally { setBusy($('generate'), false, 'Сгенерировать PDF-полис'); }
 };
 </script>
 </body>
