@@ -206,9 +206,10 @@ for i, (a, b) in enumerate([
     tx(s, f"   → {b}", Inches(8.6), Inches(2.12 + 0.62 * i), Pt(13), EMERALD, w=Inches(4))
 
 s = new_slide("АНТИ-ГАЛЛЮЦИНАЦИЯ · ТОКЕНОМИКА")
-big(s, "12 / 0", Inches(0.55), Inches(1.35), Pt(80))
-tx(s, "норм ЦБ подтверждено дословными цитатами / галлюцинаций отброшено verify-шагом",
+big(s, "8 / 1", Inches(0.55), Inches(1.35), Pt(80))
+tx(s, "норм подтверждено цитатами / галлюцинация GigaChat ОТБРОШЕНА — живой LLM-замер 17.12",
    Inches(0.6), Inches(2.85), Pt(15), TEXT, w=Inches(9))
+tx(s, "rules-режим без LLM: 12/0 — те же дословные цитаты", Inches(0.6), Inches(3.15), Pt(11), MUTED, w=Inches(9))
 card(s, Inches(0.55), Inches(3.6), Inches(6.0), Inches(2.8))
 tx(s, "Как работает verify", Inches(0.85), Inches(3.8), Pt(12), MUTED, mono=True)
 tx(s, "цитата в ответе LLM обязана быть\nдословной подстрокой чанка нормы.\nНет цитаты — нет пункта. Счётчик\nrejected_hallucinations — измерим.",
@@ -228,28 +229,21 @@ table(s, [
     ["Совпадение симуляции", "≥ 0,80", "1,00", "5 событий × 3 полиса"],
     ["Ablation (RAG vs без)", "≥ +0,30", "+0,58", "полнота 1,00 vs 0,42"],
     ["CatBoost цена КАСКО", "MAPE < 10%", "4,2%", "отложенная выборка"],
-    ["RAG verify", "—", "12/0", "дословные цитаты норм"],
+    ["RAG verify", "—", "8/1 · 12/0", "живой LLM: 1 галлюцинация отброшена; rules 12/0"],
 ], Inches(0.55), Inches(1.3), None, [Inches(3.6), Inches(1.5), Inches(1.5), Inches(5.4)])
 tx(s, "Сноска: метрики — в CI (goal-keeping тесты падают при регрессии). Оговорка: симуляция частично самосогласована с разметкой.",
    Inches(0.55), Inches(6.55), Pt(9), MUTED)
 
 s = new_slide("ЗАМЕР: МЫ VS БЕСПЛАТНЫЙ CHATGPT")
-if CHATGPT_FOUND is not None:
-    big(s, f"12 / 12", Inches(0.55), Inches(1.35), Pt(64), EMERALD)
-    tx(s, "исключений «Меридиана» нашли мы (precision 1,00, recall 1,00)",
-       Inches(0.6), Inches(2.5), Pt(15), TEXT, w=Inches(9))
-    big(s, f"{CHATGPT_TRUE} / {CHATGPT_FOUND}", Inches(7.0), Inches(1.35), Pt(46), DANGER)
-    tx(s, f"нашёл ChatGPT из тех же {CHATGPT_FOUND} пунктов, пропустил {CHATGPT_MISSED}",
-       Inches(7.05), Inches(2.5), Pt(13), TEXT, w=Inches(5.6))
-    tx(s, "Честно: ChatGPT местами подробнее в формулировках. Мы — точнее и с цитатами: каждый пункт = дословная строка договора.",
-       Inches(0.55), Inches(3.6), Pt(15), EMERALD, w=Inches(12))
-else:
-    big(s, "12 / 12", Inches(0.55), Inches(1.35), Pt(64), EMERALD)
-    tx(s, "исключений «Меридиана» нашли мы — precision 1,00, recall 1,00",
-       Inches(0.6), Inches(2.5), Pt(15), TEXT, w=Inches(9))
-    tx(s, "[Замер ChatGPT на том же полисе — вставить после прогона: из 12 нашёл N, пропустил M]",
-       Inches(0.55), Inches(3.6), Pt(15), DANGER, w=Inches(12))
-tx(s, "Один и тот же полис «СК Меридиан», один и тот же вопрос «перечисли все исключения». Замер руками, лог в репо.",
+big(s, "12 / 12", Inches(0.55), Inches(1.35), Pt(64), EMERALD)
+tx(s, "исключений «Меридиана» нашли мы (precision 1,00, recall 1,00)",
+   Inches(0.6), Inches(2.5), Pt(15), TEXT, w=Inches(9))
+big(s, "12 / 14", Inches(7.0), Inches(1.35), Pt(46), DANGER)
+tx(s, "ChatGPT: нашёл все 12, но приписал 2 спорных\n(общая оговорка п. 4.3 и франшиза п. 5.2) — precision 0,86",
+   Inches(7.05), Inches(2.5), Pt(13), TEXT, w=Inches(5.6))
+tx(s, "Честно: ChatGPT не пропустил ни одного исключения — «подробнее» он и правда. Разница не в полноте, а в продукте: у нас каждый пункт = дословная строка договора, дальше — оценка 1–10, аудит по нормам ЦБ и справедливая цена. У чата этого нет.",
+   Inches(0.55), Inches(3.6), Pt(15), EMERALD, w=Inches(12))
+tx(s, "Один полис «СК Меридиан», один вопрос «перечисли все исключения». Замер: анонимный chatgpt.com руками, 17.12.2026.",
    Inches(0.55), Inches(5.8), Pt(11), MUTED, w=Inches(12))
 
 s = new_slide("ДЕМО · РАЗБОР ПОЛИСА")
