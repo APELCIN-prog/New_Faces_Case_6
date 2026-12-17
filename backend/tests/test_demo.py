@@ -789,6 +789,38 @@ def test_cheap_policy_extracts_all_12_exclusions_including_other_and_uninsured_e
     assert all("Прочие ограничения" in e["human"] for e in other_excs)
 
 
+def test_simulate_rejects_event_key_and_question_together():
+    """Конфликт входов: типовое событие и свой вопрос одновременно → 422, а не тихой победой вопроса."""
+    body = {"text": CHEAP, "event_key": "crash_at_fault", "question": "машину угнали со стоянки"}
+    assert client.post("/api/v1/policy/simulate", json=body).status_code == 422
+
+
+def test_score_osago_policy_uses_osago_etalon():
+    """ОСАГО-полис оценивается против эталона ОСАГО, а не КАСКО (issue из ревью 51899c1)."""
+    text = (
+        "Полис ОСАГО серии ААА № 12345678. Страховщик аккредитован. "
+        "Период страхования 12 месяцев. Территория преимущественного использования — Екатеринбург."
+    )
+    r = client.post("/api/v1/policy/score", json={"text": text})
+    assert r.status_code == 200
+    body = r.json()
+    coverage_cats = [d["category"] for d in body["deductions"] if d["source"] == "coverage"]
+    assert coverage_cats == ["third_party_liability", "europe_protocol"]
+
+
+def test_score_dms_policy_etalon_not_configured_note():
+    text = (
+        "Программа добровольного медицинского страхования (ДМС). "
+        "Страховая сумма по программе: 500 000 рублей. Период страхования 12 месяцев."
+    )
+    r = client.post("/api/v1/policy/score", json={"text": text})
+    assert r.status_code == 200
+    note = r.json()["breakdown"]["coverage_note"]
+    assert "не задан" in note or "не оценивалась" in note
+    assert [d for d in r.json()["deductions"] if d["source"] == "coverage"] == []
+
+
+
 
 
 

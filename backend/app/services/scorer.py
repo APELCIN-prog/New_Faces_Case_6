@@ -86,7 +86,12 @@ def score_policy(
             }
         )
 
-    if missing_count == 0:
+    if not standard:
+        coverage_note = (
+            "Эталон покрытия для этого продукта в базе правил не задан "
+            "— составляющая «покрытие» не оценивалась."
+        )
+    elif missing_count == 0:
         coverage_note = f"Все {len(standard)} базовых рисков покрыты (штраф 0)."
     else:
         coverage_note = (

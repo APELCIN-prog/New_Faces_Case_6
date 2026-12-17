@@ -12,7 +12,7 @@
 """
 import json
 import re
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, Optional, Tuple, TypedDict
 
 from app.services.gigachat import GigaChatError, gigachat
 from app.services.rag_store import RulesRAGStore, get_default_rag_store, normalize_product
@@ -51,6 +51,7 @@ _QUOTE_NORM_TRANSLATE = str.maketrans(
 )
 _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 _WORKDAYS_RE = re.compile(r"(\d+)\s+рабочих\s+дн", re.IGNORECASE)
+_GRAPH_CACHE: Dict[Tuple[int, int], Any] = {}
 _PAYOUT_WORKDAYS_RE = re.compile(
     r"(?:выплат|возмещени)[а-яё]*[^\n.!?]{0,120}?(\d+)\s+рабочих\s+дн",
     re.IGNORECASE,
@@ -497,7 +498,12 @@ def run_rag_audit(
     llm_client: Any = None,
 ) -> Dict[str, Any]:
     """Запускает граф LangGraph и возвращает верифицированные находки и статистику verify."""
-    graph = build_rag_audit_graph(rag_store=rag_store, llm_client=llm_client)
+    # граф не зависит от входных данных — компилируем один раз и переиспользуем
+    cache_key = (id(rag_store), id(llm_client))
+    graph = _GRAPH_CACHE.get(cache_key)
+    if graph is None:
+        graph = build_rag_audit_graph(rag_store=rag_store, llm_client=llm_client)
+        _GRAPH_CACHE[cache_key] = graph
     final_state = graph.invoke(
         {
             "policy_text": policy_text,

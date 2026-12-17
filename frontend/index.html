@@ -4,153 +4,414 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Страховой разбор — ваш полис человеческим языком</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2321A038'/%3E%3Cpath d='M16 6l-8 3v5c0 5 3.4 9.2 8 11 4.6-1.8 8-6 8-11V9l-8-3z' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Cpath d='M12.5 15.5l2.5 2.5 5-5' fill='none' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --green: #21A038; --green-dark: #0E7A24; --green-soft: #E7F5EA;
-    --bg: #F5F7F5; --card: #FFFFFF; --text: #17251D; --muted: #68766E;
-    --line: #E3E9E4; --danger: #C23B3B; --danger-soft: #FCECEC;
-    --amber: #8A6A00; --amber-soft: #FFF6DC; --violet: #4A3FA3; --violet-soft: #EEEAFB;
-    --radius: 16px; --shadow: 0 1px 2px rgba(23,37,29,.05), 0 8px 24px rgba(23,37,29,.06);
+    /* палитра: сберовский зелёный акцент, чистый серо-белый фон */
+    --green: #21A038; --green-dark: #178A34; --green-soft: #E5F5E9;
+    --bg: #F5F6F8; --card: #FFFFFF; --text: #292929; --muted: #808080;
+    --line: #E5E9EB; --line-strong: #CCD2D6;
+    --danger: #E02E2A; --danger-soft: #FDEBEA;
+    --amber: #E8A13C; --amber-soft: #FEF5E5; --violet: #5B4A68; --violet-soft: #EAE5F0;
+    --radius: 20px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --display: "Onest", "Golos Text", system-ui, sans-serif;
+    --body: "Golos Text", system-ui, -apple-system, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --shadow: 0 1px 2px rgba(41,41,41,.04), 0 10px 30px rgba(41,41,41,.05);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { scroll-behavior: smooth; }
-  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; }
+  body { font-family: var(--body); font-size: 15.5px; background: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased; }
 
-  header { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-  .nav { max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 28px; }
-  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; }
-  .brand .logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #2FB94D, #0E7A24); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(33,160,56,.35); }
-  .brand small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
-  .nav a.link { color: var(--text); text-decoration: none; font-size: 14px; font-weight: 500; opacity: .8; }
-  .nav a.link:hover { opacity: 1; }
+  ::selection { background: var(--green-soft); color: var(--green-dark); }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 4px; }
+
+  /* ---------- шапка ---------- */
+  header { position: sticky; top: 0; z-index: 10; background: #FFFFFF; border-bottom: 1px solid var(--line); }
+  .nav { max-width: 1200px; margin: 0 auto; padding: 11px 24px; display: flex; align-items: center; gap: 26px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand .brandlogo { height: 26px; width: auto; display: block; }
+  .brand .vdiv { width: 1px; height: 24px; background: var(--line); }
+  .brand .word { font-family: var(--display); font-weight: 700; font-size: 14.5px; letter-spacing: .01em; }
+  .brand small { display: block; font-family: var(--mono); font-size: 10px; font-weight: 400; color: var(--muted); letter-spacing: .05em; margin-top: 2px; }
   .nav .spacer { flex: 1; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--green); color: #fff; border: 0; border-radius: 12px; padding: 12px 22px; font: inherit; font-weight: 600; cursor: pointer; transition: transform .06s, box-shadow .2s; }
-  .btn:hover { box-shadow: 0 6px 18px rgba(33,160,56,.35); }
-  .btn:active { transform: translateY(1px); }
-  .btn.ghost { background: #fff; color: var(--green-dark); border: 1.5px solid var(--green); }
-  .btn.small { padding: 9px 16px; border-radius: 10px; font-size: 14px; }
-  .btn:disabled { opacity: .55; cursor: progress; }
+  .nav a.link { font-family: var(--mono); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); text-decoration: none; transition: color .25s var(--ease); }
+  .nav a.link:hover { color: var(--green-dark); }
 
-  .hero { max-width: 1120px; margin: 0 auto; padding: 64px 24px 40px; display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; }
-  .hero h1 { font-size: clamp(30px, 4.6vw, 46px); line-height: 1.15; letter-spacing: -.02em; }
+  /* ---------- кнопки ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--green); color: #FFFFFF; border: 0; border-radius: 999px; padding: 13px 24px; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer;
+         transition: background-color .3s var(--ease), transform .18s var(--ease), border-color .3s var(--ease), color .3s var(--ease); }
+  .btn:hover { background: var(--green-dark); }
+  .btn:active { transform: scale(.98); }
+  .btn.ghost { background: transparent; color: var(--green-dark); border: 1px solid var(--line-strong); }
+  .btn.ghost:hover { background: var(--green-soft); border-color: #A9D6B4; }
+  .btn.small { padding: 9px 18px; border-radius: 998px; font-size: 13.5px; }
+  .btn:disabled { opacity: .55; cursor: progress; transform: none; }
+  .btn .arr { display: inline-block; transition: transform .35s var(--ease); }
+  .btn:hover .arr { transform: translateX(3px); }
+
+  /* ---------- герой: асимметричная журнальная сетка ---------- */
+  .hero { max-width: 1200px; margin: 0 auto; padding: 72px 24px 56px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 64px; align-items: start; }
+  .kicker { font-family: var(--mono); font-size: 11.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .14em; color: var(--green); margin-bottom: 22px; display: flex; align-items: center; gap: 10px; }
+  .kicker::before { content: ""; width: 28px; height: 1px; background: var(--green); }
+  .hero h1 { font-family: var(--display); font-weight: 700; font-size: clamp(32px, 4.6vw, 52px); line-height: 1.12; letter-spacing: -.02em; max-width: 640px; }
   .hero h1 em { font-style: normal; color: var(--green-dark); }
-  .hero p.lead { margin-top: 16px; font-size: 17px; color: var(--muted); max-width: 520px; }
-  .hero .cta { display: flex; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
-  .hero .stats { display: flex; gap: 28px; margin-top: 34px; flex-wrap: wrap; }
-  .hero .stats b { display: block; font-size: 22px; }
-  .hero .stats span { font-size: 13px; color: var(--muted); }
-  .hero-art { background: linear-gradient(160deg, #0F5A1E, #21A038 70%, #57C96F); border-radius: 24px; padding: 28px; color: #fff; box-shadow: var(--shadow); }
-  .hero-art .row { display: flex; gap: 10px; align-items: flex-start; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; font-size: 14px; }
-  .hero-art .row b { display: block; }
-  .hero-art .row span { opacity: .85; font-size: 13px; }
-  .hero-art .row .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; }
-  .hero-art .row.ok { background: rgba(255,255,255,.26); }
+  .hero p.lead { margin-top: 20px; font-size: 16.5px; color: var(--muted); max-width: 520px; }
+  .hero .cta { display: flex; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+  .hero .stats { display: flex; gap: 0; margin-top: 44px; border-top: 1px solid var(--line); }
+  .hero .stats > div { padding: 16px 26px 0 0; margin-right: 26px; border-right: 1px solid var(--line); }
+  .hero .stats > div:last-child { border-right: 0; margin-right: 0; }
+  .hero .stats b { display: block; font-family: var(--mono); font-weight: 600; font-size: 24px; letter-spacing: -.01em; color: var(--green-dark); }
+  .hero .stats span { font-size: 12.5px; color: var(--muted); }
 
-  main { max-width: 1120px; margin: 0 auto; padding: 8px 24px 64px; display: grid; gap: 24px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px; }
-  .card > h2 { font-size: 21px; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
-  .card > h2 .step { flex: none; width: 30px; height: 30px; border-radius: 10px; background: var(--green-soft); color: var(--green-dark); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+  /* «образец» — карточка-полис справа */
+  .spec { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; position: relative; overflow: hidden; }
+  .spec::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--green-dark); }
+  .spec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-family: var(--mono); font-size: 10.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .spec-head b { color: var(--text); font-weight: 600; }
+  .spec .row { display: flex; gap: 12px; align-items: flex-start; padding: 13px 2px; border-bottom: 1px solid var(--line); }
+  .spec .row:last-of-type { border-bottom: 0; }
+  .spec .row .tag { flex: none; font-family: var(--mono); font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; padding: 3px 7px; border-radius: 4px; margin-top: 2px; }
+  .spec .row .tag.exc { background: var(--danger-soft); color: var(--danger); }
+  .spec .row .tag.hole { background: var(--violet-soft); color: var(--violet); }
+  .spec .row .tag.sim { background: var(--green-soft); color: var(--green-dark); }
+  .spec .row b { display: block; font-size: 14px; font-weight: 600; line-height: 1.45; }
+  .spec .row span { font-size: 12.5px; color: var(--muted); }
+  .spec .stamp { position: absolute; right: 18px; bottom: 52px; transform: rotate(-4deg); border: 1.5px solid var(--danger); color: var(--danger); border-radius: 8px; padding: 8px 14px; font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: .02em; background: rgba(255,255,255,.75); }
+  .spec .foot { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .spec .foot b { color: var(--green-dark); font-weight: 600; }
+
+  /* ---------- секции-шаги: журнальная нумерация ---------- */
+  main { max-width: 1200px; margin: 0 auto; padding: 8px 24px 88px; display: grid; gap: 56px; }
+  .step-head { display: grid; grid-template-columns: 88px 1fr; gap: 20px; align-items: start; margin-bottom: 18px; }
+  .step-head .idx { font-family: var(--display); font-weight: 600; font-size: 40px; line-height: 1; color: #CBD3D6; letter-spacing: -.02em; }
+  .step-head h2 { font-family: var(--display); font-weight: 500; font-size: 22px; letter-spacing: -.01em; line-height: 1.25; }
+  .step-head .muted { margin-top: 4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px; transition: border-color .35s var(--ease), box-shadow .35s var(--ease); }
+  .card:hover { border-color: var(--line-strong); }
+  .card h3 { font-family: var(--display); font-weight: 500; font-size: 15px; letter-spacing: .01em; margin: 4px 0 14px; display: flex; align-items: baseline; gap: 8px; }
+  .card h3 .sub { font-family: var(--mono); font-weight: 400; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
   .muted { color: var(--muted); font-size: 14px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
-  textarea { width: 100%; min-height: 150px; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; font: inherit; resize: vertical; background: #FBFCFB; }
-  textarea:focus { outline: none; border-color: var(--green); background: #fff; }
-  input, select { border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 12px; font: inherit; width: 100%; background: #FBFCFB; }
-  input:focus, select:focus { outline: none; border-color: var(--green); background: #fff; }
-  label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 5px; }
+
+  textarea { width: 100%; min-height: 150px; border: 1px solid var(--line-strong); border-radius: 10px; padding: 14px; font: inherit; resize: vertical; background: #F8F9FA; transition: border-color .3s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease); }
+  textarea:focus { outline: none; border-color: var(--green); background: #fff; box-shadow: 0 0 0 3px rgba(33,160,56,.14); }
+  input, select { border: 1px solid var(--line-strong); border-radius: 9px; padding: 11px 12px; font: inherit; width: 100%; background: #F8F9FA; transition: border-color .3s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease); }
+  input:focus, select:focus { outline: none; border-color: var(--green); background: #fff; box-shadow: 0 0 0 3px rgba(33,160,56,.14); }
+  input[type="checkbox"] { width: auto; accent-color: var(--green); }
+  input[type="file"] { font-size: 13.5px; color: var(--muted); padding: 10px 12px; }
+  input[type="file"]::file-selector-button { font: inherit; font-weight: 600; color: var(--green-dark); background: var(--green-soft); border: 0; border-radius: 8px; padding: 8px 14px; margin-right: 12px; cursor: pointer; transition: background-color .25s var(--ease), transform .18s var(--ease); }
+  input[type="file"]::file-selector-button:active { transform: scale(.98); }
+  label { font-family: var(--mono); font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; display: block; margin-bottom: 6px; }
   .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
-  .badge.paid { background: var(--green-soft); color: var(--green-dark); }
-  .badge.denied { background: var(--danger-soft); color: var(--danger); }
-  .badge.hole { background: var(--violet-soft); color: var(--violet); }
+
+  /* ---------- бейджи вердиктов ---------- */
+  .badge { display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; padding: 3px 9px; border-radius: 5px; vertical-align: 1px; }
+  .badge.paid, .badge.aligned, .badge.covered { background: var(--green-soft); color: var(--green-dark); }
+  .badge.denied, .badge.conflict, .badge.excluded { background: var(--danger-soft); color: var(--danger); }
+  .badge.hole, .badge.missing { background: var(--violet-soft); color: var(--violet); }
+
   .list { display: grid; gap: 10px; margin-top: 16px; }
-  .item { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; background: #FBFCFB; }
-  .item .human { color: var(--green-dark); margin-top: 6px; font-weight: 500; }
+  .item { border: 1px solid var(--line); border-radius: 11px; padding: 14px 16px; font-size: 14px; background: #F8F9FA; transition: border-color .3s var(--ease); }
+  .item:hover { border-color: var(--line-strong); }
+  .item .human { color: var(--green-dark); margin-top: 6px; font-weight: 600; }
   .item .cat { float: right; }
+  .item .quote { margin-top: 8px; padding: 9px 12px; border-left: 2px solid var(--green); background: #F1F8F3; color: var(--muted); font-family: var(--mono); font-size: 12px; line-height: 1.55; border-radius: 0 7px 7px 0; }
   .result { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin-top: 16px; }
   .breakdown { margin-top: 8px; font-size: 13px; color: var(--muted); }
-  .alert { margin-top: 12px; padding: 11px 14px; border-radius: 10px; font-size: 14px; }
+  .alert { margin-top: 12px; padding: 12px 14px; border-radius: 9px; font-size: 14px; }
   .alert.err { background: var(--danger-soft); color: var(--danger); }
   .alert.info { background: var(--amber-soft); color: var(--amber); }
   .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; display: inline-block; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  footer { border-top: 1px solid var(--line); background: #fff; }
-  footer .inner { max-width: 1120px; margin: 0 auto; padding: 22px 24px; display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between; color: var(--muted); font-size: 13px; }
-  @media (max-width: 860px) { .hero, .grid2, .fields { grid-template-columns: 1fr; } .hero { padding-top: 40px; } }
+
+  /* ---------- оценка 1–10 ---------- */
+  .score-hero { display: flex; align-items: center; gap: 20px; margin-top: 16px; }
+  .score-num { flex: none; width: 88px; height: 88px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 600; font-size: 38px; color: #fff; background: var(--muted); transform: rotate(-2deg); }
+  .score-num.good { background: var(--green); }
+  .score-num.warning { background: var(--amber); }
+  .score-num.bad { background: var(--danger); }
+  .verdict { font-family: var(--display); font-weight: 500; font-size: 21px; letter-spacing: -.01em; }
+  .deduction { display: flex; gap: 10px; align-items: baseline; }
+  .deduction .pts { flex: none; font-family: var(--mono); font-weight: 600; color: var(--danger); min-width: 34px; }
+
+  /* ---------- цены и коэффициенты ---------- */
+  .price-line { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .price-chip { background: #F1F8F3; border: 1px solid var(--line); color: var(--green-dark); border-radius: 9px; padding: 9px 14px; transition: border-color .3s var(--ease); }
+  .price-chip:hover { border-color: var(--line-strong); }
+  .price-chip b { display: block; font-family: var(--mono); font-weight: 600; font-size: 16px; letter-spacing: -.01em; }
+  .price-chip span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+  table.cmp { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+  table.cmp th, table.cmp td { padding: 11px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  table.cmp th { font-family: var(--mono); font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  table.cmp tr:hover td { background: #F7F8F9; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { background: var(--amber-soft); color: var(--amber); border-radius: 6px; padding: 5px 12px; font-family: var(--mono); font-size: 12px; }
+  .coeffs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .coeff { background: #F4F6F5; border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; font-family: var(--mono); font-size: 12.5px; }
+  .coeff b { color: var(--green-dark); font-weight: 600; }
+
+  /* ---------- футер ---------- */
+  footer { border-top: 1px solid var(--line); background: var(--card); }
+  footer .inner { max-width: 1200px; margin: 0 auto; padding: 24px; display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between; color: var(--muted); font-family: var(--mono); font-size: 11.5px; letter-spacing: .02em; }
+  footer .fbrand { display: flex; align-items: center; gap: 8px; }
+  footer .fbrand img { height: 16px; width: auto; display: block; }
+
+  /* ---------- появление при прокрутке ---------- */
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
+  .reveal.in { opacity: 1; transform: none; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .list .item, .price-line .price-chip { animation: rise .5s var(--ease) both; }
+  .list .item:nth-child(2), .price-line .price-chip:nth-child(2) { animation-delay: .06s; }
+  .list .item:nth-child(3), .price-line .price-chip:nth-child(3) { animation-delay: .12s; }
+  .list .item:nth-child(4), .price-line .price-chip:nth-child(4) { animation-delay: .18s; }
+  .list .item:nth-child(5) { animation-delay: .24s; }
+  .list .item:nth-child(6) { animation-delay: .3s; }
+  .list .item:nth-child(7) { animation-delay: .36s; }
+  .list .item:nth-child(8) { animation-delay: .42s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+    html { scroll-behavior: auto; }
+  }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 48px; }
+    .grid2 { grid-template-columns: 1fr; }
+    .fields { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .nav { gap: 14px; padding: 12px 18px; }
+    .nav a.link { display: none; }
+    .step-head { grid-template-columns: 56px 1fr; gap: 14px; }
+    .step-head .idx { font-size: 30px; }
+    .fields { grid-template-columns: 1fr; }
+    .hero .stats { flex-direction: column; }
+    .hero .stats > div { border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 0; margin: 0; }
+    .spec .stamp { position: static; display: inline-block; margin-top: 8px; }
+    .card { padding: 20px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="nav">
     <div class="brand">
-      <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="#fff"/><path d="M9 12l2 2 4-4" stroke="#0E7A24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div>Страховой разбор<small>полис — человеческим языком</small></div>
+      <img class="brandlogo" src="logo.svg" alt="Страховой разбор — знак">
+      <span class="vdiv"></span>
+      <div class="word">Страховой разбор<small>полис — человеческим языком</small></div>
     </div>
     <span class="spacer"></span>
-    <a class="link" href="#policy">Анализ полиса</a>
-    <button class="btn small" onclick="document.getElementById('policyText').focus()">Загрузить полис</button>
+    <a class="link" href="#policy">Разбор</a>
+    <a class="link" href="#compare">Сравнение</a>
+    <a class="link" href="#calc">Калькуляторы</a>
+    <button class="btn small" onclick="showSample()">Загрузить полис</button>
   </div>
 </header>
 
 <section class="hero">
   <div>
-    <h1>Прочитайте полис за <em>5 минут</em>, а не за 5 часов</h1>
-    <p class="lead">Загрузите полис КАСКО — сервис переведёт его условия на человеческий язык, покажет исключения, найдёт «дыры» в покрытии и покажет, что произойдёт при пяти типовых событиях.</p>
-    <div class="cta">
-      <button class="btn" onclick="document.getElementById('loadSample').click()">Показать на примере</button>
+    <div class="kicker reveal">Кейс Сбера · AI-аудитор страховых полисов · КАСКО · ОСАГО</div>
+    <h1 class="reveal" style="--i:1">Прочитайте полис за <em>5 минут</em>, а&nbsp;не&nbsp;за&nbsp;5&nbsp;часов</h1>
+    <p class="lead reveal" style="--i:2">Загрузите полис КАСКО или ОСАГО — сервис переведёт условия на человеческий язык, оценит полис от 1 до 10, найдёт «дыры» против правил ЦБ и покажет, что произойдёт при типовых событиях.</p>
+    <div class="cta reveal" style="--i:3">
+      <button class="btn" onclick="showSample()">Показать на примере <span class="arr">→</span></button>
       <button class="btn ghost" onclick="document.getElementById('policy').scrollIntoView({behavior:'smooth'})">Загрузить свой полис</button>
     </div>
-    <div class="stats">
-      <div><b>5</b><span>событий в симуляции</span></div>
-      <div><b>6</b><span>эталонных пунктов в аудите</span></div>
-      <div><b>≤ 0.85</b><span>цель точности извлечения</span></div>
+    <div class="stats reveal" style="--i:4">
+      <div><b>1–10</b><span>оценка полиса с пояснением</span></div>
+      <div><b>5</b><span>событий + свой вопрос</span></div>
+      <div><b>100%</b><span>цитат проходят проверку verify</span></div>
     </div>
   </div>
-  <div class="hero-art">
-    <div class="row"><div class="ic">📄</div><div><b>Полис PDF</b><span>любой бланк КАСКО</span></div></div>
-    <div class="row ok"><div class="ic">✅</div><div><b>«Если водитель был пьян — в выплате откажут»</b><span>исключение простым языком</span></div></div>
-    <div class="row ok"><div class="ic">🕳️</div><div><b>«Огонь и стихия не покрыты»</b><span>найденная дыра в полисе</span></div></div>
-    <div class="row ok"><div class="ic">💡</div><div><b>«ДТП по вашей вине — выплата»</b><span>симуляция «что если»</span></div></div>
+
+  <div class="spec reveal" style="--i:2" aria-label="Пример разбора полиса">
+    <div class="spec-head"><b>Полис КАСКО · «СК Меридиан»</b><span>MR-2026-000456</span></div>
+    <div class="row">
+      <span class="tag exc">искл.</span>
+      <div><b>«Если водитель был пьян — в&nbsp;выплате откажут»</b><span>исключение простым языком</span></div>
+    </div>
+    <div class="row">
+      <span class="tag hole">дыра</span>
+      <div><b>«Огонь и стихия не покрыты»</b><span>найдено сверкой с правилами ЦБ</span></div>
+    </div>
+    <div class="row">
+      <span class="tag sim">итог</span>
+      <div><b>«Оценка: 4/10 — не советуем»</b><span>детерминированная формула, не&nbsp;мнение ИИ</span></div>
+    </div>
+    <div class="stamp">4 / 10</div>
+    <div class="foot">каждый вывод — с цитатой из договора · <b>verify 12/0</b></div>
   </div>
 </section>
 
 <main>
-  <div class="card" id="policy">
-    <h2><span class="step">1</span> Загрузите полис</h2>
-    <p class="muted">Файл PDF с текстовым слоем или скопированный текст.</p>
-    <div class="row">
-      <input type="file" id="file" accept=".pdf,.txt" style="max-width:340px">
-      <button class="btn ghost small" id="loadSample">Полис «СтрахГарант»</button>
-      <button class="btn ghost small" id="loadSampleCheap">Полис «Меридиан» (эконом)</button>
+  <section id="policy" class="reveal">
+    <div class="step-head">
+      <span class="idx" aria-hidden="true">01</span>
+      <div>
+        <h2>Загрузите полис</h2>
+        <p class="muted">Файл PDF с текстовым слоем или скопированный текст. Полис не сохраняется на сервере.</p>
+      </div>
     </div>
-    <div class="row"><textarea id="policyText" placeholder="Вставьте текст полиса…"></textarea></div>
-    <div class="row">
-      <button class="btn" id="analyze">Проанализировать полис</button>
-      <span id="analyzeStatus" class="muted"></span>
+    <div class="card">
+      <div class="row" style="margin-top:0">
+        <input type="file" id="file" accept=".pdf,.txt" style="max-width:340px">
+        <button class="btn ghost small" id="loadSample">Полис «СтрахГарант»</button>
+        <button class="btn ghost small" id="loadSampleCheap">Полис «Меридиан» (эконом)</button>
+      </div>
+      <div class="row"><textarea id="policyText" placeholder="Вставьте текст полиса…"></textarea></div>
+      <div class="row">
+        <button class="btn" id="analyze">Проанализировать полис</button>
+        <button class="btn ghost" id="score">Оценить 1–10</button>
+        <button class="btn ghost" id="report">Скачать отчёт (PDF)</button>
+        <span id="analyzeStatus" class="muted"></span>
+      </div>
+      <div id="analysisResults" class="list"></div>
     </div>
-    <div id="exclusions" class="list"></div>
+  </section>
+
+  <div class="grid2 reveal">
+    <section>
+      <div class="step-head">
+        <span class="idx" aria-hidden="true">02</span>
+        <div>
+          <h2>Что если…</h2>
+          <p class="muted">Пять типовых событий — и что по этому полису произойдёт.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-top:0"><button class="btn" id="simulate">Прогнать события</button></div>
+        <div id="simResults" class="list"></div>
+        <div class="row" style="margin-top:22px">
+          <input id="question" placeholder="Свой вопрос: «пьяный попал в ДТП — выплатят?»" maxlength="500">
+          <button class="btn small" id="ask">Спросить</button>
+        </div>
+        <div id="qaResult" class="list"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="step-head">
+        <span class="idx" aria-hidden="true">03</span>
+        <div>
+          <h2>Аудит против правил ЦБ</h2>
+          <p class="muted">Сверка с нормативным корпусом (cbr.ru и правила страховщиков): каждая находка — с цитатой, прошедшей проверку на галлюцинации.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-top:0"><button class="btn" id="audit">Проверить полис</button><span id="auditMeta" class="muted"></span></div>
+        <div id="auditResults" class="list"></div>
+      </div>
+    </section>
   </div>
 
-  <div class="grid2">
-    <div class="card">
-      <h2><span class="step">2</span> Что если…</h2>
-      <p class="muted">Пять типовых событий — и что по этому полису произойдёт.</p>
-      <div class="row"><button class="btn" id="simulate">Прогнать события</button></div>
-      <div id="simResults" class="list"></div>
+  <section id="compare" class="reveal">
+    <div class="step-head">
+      <span class="idx" aria-hidden="true">04</span>
+      <div>
+        <h2>Сравнить два полиса</h2>
+        <p class="muted">По пунктам покрытия: что покрыто, что исключено, у кого лучше.</p>
+      </div>
     </div>
     <div class="card">
-      <h2><span class="step">3</span> Аудит покрытия</h2>
-      <p class="muted">Сравнение полиса с эталонным набором пунктов — находим, чего в покрытии не хватает.</p>
-      <div class="row"><button class="btn" id="audit">Проверить полис</button></div>
-      <div id="auditResults" class="list"></div>
+      <div class="grid2">
+        <div>
+          <label>Полис A</label>
+          <div class="row" style="margin-top:0"><textarea id="textA" style="min-height:110px"></textarea></div>
+          <div class="row"><button class="btn ghost small" id="loadA1">← «СтрахГарант»</button><button class="btn ghost small" id="loadA2">← «Меридиан»</button></div>
+        </div>
+        <div>
+          <label>Полис B</label>
+          <div class="row" style="margin-top:0"><textarea id="textB" style="min-height:110px"></textarea></div>
+          <div class="row"><button class="btn ghost small" id="loadB1">← «СтрахГарант»</button><button class="btn ghost small" id="loadB2">← «Меридиан»</button></div>
+        </div>
+      </div>
+      <div class="row"><button class="btn" id="compareBtn">Сравнить</button><span id="compareStatus" class="muted"></span></div>
+      <div id="compareResults"></div>
     </div>
-  </div>
+  </section>
+
+  <section id="calc" class="reveal">
+    <div class="step-head">
+      <span class="idx" aria-hidden="true">05</span>
+      <div>
+        <h2>Справедливая цена</h2>
+        <p class="muted">ОСАГО — по формулам ЦБ, КАСКО — по модели. Вилка цен как база для торга, а не агрегатор тарифов.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="grid2">
+        <div>
+          <h3>ОСАГО <span class="sub">формулы ЦБ</span></h3>
+          <div class="fields" style="grid-template-columns:1fr 1fr">
+            <div><label>Город</label><input id="oCity" value="Екатеринбург"></div>
+            <div><label>Мощность, л.с.</label><input id="oHp" type="number" value="106"></div>
+            <div><label>Возраст, лет</label><input id="oAge" type="number" value="28"></div>
+            <div><label>Стаж, лет</label><input id="oExp" type="number" value="6"></div>
+            <div><label>Класс КБМ</label><select id="oKbm"></select></div>
+            <div><label>Период, мес.</label><select id="oMonths"></select></div>
+          </div>
+          <div class="row">
+            <label style="display:flex;align-items:center;gap:8px;margin:0;text-transform:none;font-family:var(--body);font-size:14px;letter-spacing:0"><input type="checkbox" id="oUnlimited"> без ограничений (КО 3,16)</label>
+          </div>
+          <div class="row"><button class="btn" id="osagoCalc">Посчитать ОСАГО</button></div>
+          <div id="osagoResult"></div>
+        </div>
+        <div>
+          <h3>КАСКО <span class="sub">CatBoost · синтетика</span></h3>
+          <div class="fields" style="grid-template-columns:1fr 1fr">
+            <div><label>Страховая сумма, ₽</label><input id="kValue" type="number" value="900000"></div>
+            <div><label>Франшиза, ₽</label><input id="kFranchise" type="number" value="20000"></div>
+            <div><label>Возраст авто, лет</label><input id="kCarAge" type="number" value="3"></div>
+            <div><label>Стаж водителя, лет</label><input id="kExp" type="number" value="10"></div>
+            <div><label>Регион</label><select id="kRegion"><option>Москва</option><option>Санкт-Петербург</option><option selected>Екатеринбург</option><option>Другой регион</option></select></div>
+            <div><label>Премия из полиса, ₽ (необяз.)</label><input id="kPremium" type="number" placeholder="например 70000"></div>
+          </div>
+          <div class="row">
+            <label style="display:flex;align-items:center;gap:8px;margin:0;text-transform:none;font-family:var(--body);font-size:14px;letter-spacing:0"><input type="checkbox" id="kAlarm" checked> есть сигнализация</label>
+          </div>
+          <div class="row"><button class="btn" id="kaskoCalc">Посчитать КАСКО</button></div>
+          <div id="kaskoResult"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo" class="reveal">
+    <div class="step-head">
+      <span class="idx" aria-hidden="true">06</span>
+      <div>
+        <h2>Демо-цикл «не дай себя надуть»</h2>
+        <p class="muted">Сгенерируйте полис «СК Меридиан» с завышенной премией — и загрузите его обратно в разбор: сервис покажет и переплату, и дыры покрытия.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="fields" style="grid-template-columns:repeat(4,1fr);max-width:720px">
+        <div><label>Страховая сумма, ₽</label><input id="gValue" type="number" value="900000"></div>
+        <div><label>Премия, ₽</label><input id="gPremium" type="number" value="70000"></div>
+        <div><label>Франшиза, ₽</label><input id="gFranchise" type="number" value="20000"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn" id="generate" style="width:100%">Сгенерировать PDF-полис</button></div>
+      </div>
+      <div id="generateStatus" class="muted"></div>
+    </div>
+  </section>
 </main>
 
 <footer>
   <div class="inner">
-    <div>© 2026 «Страховой разбор»</div>
-    <div>Информация на сайте не является публичной офертой</div>
+    <div class="fbrand">
+      <img src="logo.svg" alt="Страховой разбор" style="height:16px;width:auto;display:block">
+      <span>хакатон «Страховой разбор» · кейс Сбера</span>
+    </div>
+    <div>© 2026 команда 6 · ИРИТ-РТФ УрФУ · Отчёты и вердикты не являются юридическим заключением</div>
   </div>
 </footer>
 
@@ -160,34 +421,74 @@ const setBusy = (btn, busy, label) => {
   btn.disabled = busy;
   btn.innerHTML = busy ? '<span class="spinner"></span> ' + label : label;
 };
-
-$('loadSample').onclick = async () => {
-  await loadPolicy('strakhgarant', 'Полис «СК СтрахГарант» загружен — нажмите «Проанализировать»');
-};
-
-$('loadSampleCheap').onclick = async () => {
-  await loadPolicy('meridian', 'Полис «СК Меридиан» (эконом) загружен — нажмите «Проанализировать»');
-};
-
-async function loadPolicy(id, message) {
-  const btn = id === 'strakhgarant' ? $('loadSample') : $('loadSampleCheap');
-  setBusy(btn, true, 'Загружаем…');
-  try {
-    const r = await fetch('/api/v1/policy/sample?policy=' + id);
-    const j = await r.json();
-    $('policyText').value = j.text;
-    $('analyzeStatus').textContent = message;
-  } finally { setBusy(btn, false, id === 'strakhgarant' ? 'Полис «СтрахГарант»' : 'Полис «Меридиан» (эконом)'); }
-}
-
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n ?? 0).toLocaleString('ru-RU');
 const formatError = j => {
   if (!j) return 'Не удалось обработать запрос.';
   if (typeof j.detail === 'string') return j.detail;
   if (Array.isArray(j.detail) && j.detail.length) return j.detail.map(d => d.msg || JSON.stringify(d)).join('; ');
   return 'Ошибка запроса к сервису.';
 };
+async function postJSON(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => null);
+  return {ok: r.ok, status: r.status, data: j};
+}
 
+// --- КБМ и месяцы для ОСАГО ---
+(function () {
+  const kbm = $('oKbm');
+  for (let i = 13; i >= 0; i--) {
+    const o = document.createElement('option');
+    o.value = String(i); o.textContent = 'класс ' + (i === 0 ? '0' : i);
+    if (i === 3) o.selected = true;
+    kbm.appendChild(o);
+  }
+  const m = document.createElement('option');
+  m.value = 'M'; m.textContent = 'класс M (худший)';
+  kbm.insertBefore(m, kbm.firstChild);
+  const months = $('oMonths');
+  for (let i = 3; i <= 12; i++) {
+    const o = document.createElement('option');
+    o.value = String(i); o.textContent = i + (i === 12 ? ' (год)' : '');
+    if (i === 12) o.selected = true;
+    months.appendChild(o);
+  }
+})();
+
+// --- Загрузка образцов ---
+const SAMPLES = {};
+async function loadPolicy(id, message) {
+  const btn = id === 'strakhgarant' ? $('loadSample') : $('loadSampleCheap');
+  setBusy(btn, true, 'Загружаем…');
+  try {
+    const r = await fetch('/api/v1/policy/sample?policy=' + id);
+    const j = await r.json();
+    SAMPLES[id] = j.text;
+    $('policyText').value = j.text;
+    $('analyzeStatus').textContent = message;
+  } finally { setBusy(btn, false, id === 'strakhgarant' ? 'Полис «СтрахГарант»' : 'Полис «Меридиан» (эконом)'); }
+}
+$('loadSample').onclick = () => loadPolicy('strakhgarant', 'Полис «СК СтрахГарант» загружен — нажмите «Проанализировать»');
+$('loadSampleCheap').onclick = () => loadPolicy('meridian', 'Полис «СК Меридиан» (эконом) загружен — нажмите «Проанализировать»');
+function showSample() {
+  $('loadSample').click();
+  $('policy').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function sampleInto(textareaId, id) {
+  if (!SAMPLES[id]) {
+    const r = await fetch('/api/v1/policy/sample?policy=' + id);
+    SAMPLES[id] = (await r.json()).text;
+  }
+  $(textareaId).value = SAMPLES[id];
+}
+$('loadA1').onclick = () => sampleInto('textA', 'strakhgarant');
+$('loadA2').onclick = () => sampleInto('textA', 'meridian');
+$('loadB1').onclick = () => sampleInto('textB', 'strakhgarant');
+$('loadB2').onclick = () => sampleInto('textB', 'meridian');
+
+// --- Загрузка файла ---
 $('file').onchange = async () => {
   const f = $('file').files[0];
   if (!f) return;
@@ -195,13 +496,13 @@ $('file').onchange = async () => {
   form.append('file', f);
   setBusy($('analyze'), true, 'Читаем файл…');
   $('analyzeStatus').textContent = `Распознаём файл «${f.name}»…`;
-  $('exclusions').innerHTML = '';
+  $('analysisResults').innerHTML = '';
   try {
     const r = await fetch('/api/v1/policy/parse', {method: 'POST', body: form});
     const j = await r.json().catch(() => null);
     if (!r.ok) {
       $('analyzeStatus').textContent = '';
-      $('exclusions').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(j))}</div>`;
+      $('analysisResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(j))}</div>`;
       $('file').value = '';
       return;
     }
@@ -209,59 +510,278 @@ $('file').onchange = async () => {
     $('analyzeStatus').textContent = `Файл «${f.name}» распознан (${j.chars} симв., ${j.sentences} предл.) — нажмите «Проанализировать полис»`;
   } catch (err) {
     $('analyzeStatus').textContent = '';
-    $('exclusions').innerHTML = '<div class="item" style="color:var(--danger)">Не удалось отправить файл на разбор. Проверьте, что сервер запущен.</div>';
+    $('analysisResults').innerHTML = '<div class="item" style="color:var(--danger)">Не удалось отправить файл на разбор. Проверьте, что сервер запущен.</div>';
     $('file').value = '';
   } finally {
     setBusy($('analyze'), false, 'Проанализировать полис');
   }
 };
 
+// --- Анализ: покрытие + исключения ---
+const needText = () => {
+  if ($('policyText').value.trim().length >= 20) return true;
+  $('analysisResults').innerHTML = '<div class="item" style="color:var(--danger)">Сначала вставьте текст полиса (минимум 20 символов) — например, кнопкой «Полис „СтрахГарант“».</div>';
+  return false;
+};
+
 $('analyze').onclick = async () => {
-  const text = $('policyText').value;
-  if (text.trim().length < 20) {
-    $('analyzeStatus').innerHTML = '';
-    $('exclusions').innerHTML = '<div class="item" style="color:var(--danger)">Вставьте текст полиса — минимум 20 символов.</div>';
-    return;
-  }
+  if (!needText()) return;
   setBusy($('analyze'), true, 'Анализируем…');
   try {
-    const r = await fetch('/api/v1/policy/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
-    const j = await r.json().catch(() => null);
-    if (!r.ok) {
+    const {ok, data} = await postJSON('/api/v1/policy/analyze', {text: $('policyText').value});
+    if (!ok) {
       $('analyzeStatus').textContent = '';
-      $('exclusions').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(j))}</div>`;
+      $('analysisResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`;
       return;
     }
-    const modeLabel = j.extraction_mode === 'llm' ? 'режим: GigaChat' : 'режим: базовые правила';
-    const noteSuffix = j.note ? ` · ${j.note}` : '';
-    $('analyzeStatus').textContent = `Найдено исключений: ${j.exclusions.length} · покрытий: ${j.coverage.length} (${modeLabel}${noteSuffix})`;
-    $('exclusions').innerHTML = j.exclusions.map(e =>
-      `<div class="item"><b>Исключение ${e.id}</b><span class="badge hole cat">${esc(e.category)}</span><div class="muted">${esc(e.original)}</div><div class="human">👤 ${esc(e.human)}</div></div>`).join('');
+    const modeLabel = data.extraction_mode === 'llm' ? 'GigaChat' : 'базовые правила';
+    const noteSuffix = data.note ? ` · ${data.note}` : '';
+    $('analyzeStatus').textContent = `Покрытий: ${data.coverage.length} · исключений: ${data.exclusions.length} (режим: ${modeLabel}${noteSuffix})`;
+    const cov = data.coverage.map(c =>
+      `<div class="item"><span class="badge paid">${esc(c.category)}</span> <b>${esc(c.title)}</b></div>`).join('');
+    const exc = data.exclusions.map(e =>
+      `<div class="item"><span class="badge hole cat">${esc(e.category)}</span><b>Исключение ${esc(e.id)}</b>
+        <div class="muted">${esc(e.original)}</div><div class="human">${esc(e.human)}</div></div>`).join('');
+    $('analysisResults').innerHTML =
+      (cov ? `<div class="item" style="background:var(--green-soft)"><b>Что покрыто</b></div>${cov}` : '') +
+      (exc ? `<div class="item" style="background:var(--danger-soft)"><b>Исключения — человеческим языком</b></div>${exc}` : '');
   } finally { setBusy($('analyze'), false, 'Проанализировать полис'); }
 };
 
+// --- Симуляция 5 событий ---
 $('simulate').onclick = async () => {
+  if (!needText()) return;
   setBusy($('simulate'), true, 'Считаем…');
   try {
-    const r = await fetch('/api/v1/policy/simulate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: $('policyText').value})});
-    if (!r.ok) { $('simResults').innerHTML = '<div class="item">Сначала загрузите и проанализируйте полис.</div>'; return; }
-    const j = await r.json();
+    const {ok, data} = await postJSON('/api/v1/policy/simulate', {text: $('policyText').value});
+    if (!ok) { $('simResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
     const badge = v => v === 'paid' ? '<span class="badge paid">выплата</span>' : v === 'denied' ? '<span class="badge denied">отказ</span>' : '<span class="badge hole">дыра</span>';
-    $('simResults').innerHTML = j.map(s => `<div class="item"><b>${s.title}</b> ${badge(s.verdict)}<div class="muted">${s.reason}</div></div>`).join('');
+    $('simResults').innerHTML = data.map(s =>
+      `<div class="item"><b>${esc(s.title)}</b> ${badge(s.verdict)}<div class="muted">${esc(s.reason)}</div></div>`).join('');
   } finally { setBusy($('simulate'), false, 'Прогнать события'); }
 };
 
-$('audit').onclick = async () => {
-  setBusy($('audit'), true, 'Проверяем…');
+// --- Свой вопрос ---
+$('ask').onclick = async () => {
+  const question = $('question').value.trim();
+  if (question.length < 3) { $('qaResult').innerHTML = '<div class="item" style="color:var(--danger)">Введите вопрос (минимум 3 символа).</div>'; return; }
+  if (!needText()) return;
+  setBusy($('ask'), true, 'Думаем…');
   try {
-    const r = await fetch('/api/v1/policy/audit', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: $('policyText').value})});
-    if (!r.ok) { $('auditResults').innerHTML = '<div class="item">Сначала загрузите и проанализируйте полис.</div>'; return; }
-    const j = await r.json();
+    const {ok, data} = await postJSON('/api/v1/policy/simulate', {text: $('policyText').value, question});
+    if (!ok) { $('qaResult').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
+    const s = data[0];
+    const badge = v => v === 'paid' ? '<span class="badge paid">выплата</span>' : v === 'denied' ? '<span class="badge denied">отказ</span>' : '<span class="badge hole">дыра / нет пункта</span>';
+    const conf = s.confidence != null ? ` · уверенность ${(s.confidence * 100).toFixed(0)}%` : '';
+    const verified = s.quote_verified ? ' · <span style="color:var(--green-dark)">цитата проверена ✓</span>' : '';
+    $('qaResult').innerHTML =
+      `<div class="item"><b>${esc(s.title)}</b> ${badge(s.verdict)}<span class="muted">${conf}${verified}</span>
+        <div class="muted">${esc(s.reason)}</div>
+        ${s.quote ? `<div class="quote">«${esc(s.quote)}»</div>` : ''}</div>`;
+  } finally { setBusy($('ask'), false, 'Спросить'); }
+};
+
+// --- Аудит против правил ---
+$('audit').onclick = async () => {
+  if (!needText()) return;
+  setBusy($('audit'), true, 'Сверяем…');
+  try {
+    const {ok, data} = await postJSON('/api/v1/policy/audit', {text: $('policyText').value});
+    if (!ok) { $('auditResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
+    $('auditMeta').textContent = `контур: ${data.audit_mode} · подтверждено: ${data.verified_count} · отброшено галлюцинаций: ${data.rejected_hallucinations}`;
+    const missing = data.missing_coverage.map(m =>
+      `<div class="item">Нет покрытия: <b>${esc(m.title)}</b> <span class="badge missing">${esc(m.category)}</span></div>`).join('');
+    const statusBadge = s => s === 'hole' ? '<span class="badge hole">дыра</span>' : s === 'conflict' ? '<span class="badge conflict">жёстче нормы</span>' : '<span class="badge aligned">соответствует</span>';
+    const rag = data.rag_findings.map(f =>
+      `<div class="item"><b>${esc(f.topic)}</b> ${statusBadge(f.status)}
+        <div class="muted">${esc(f.verdict)}</div>
+        ${f.quote ? `<div class="quote">«${esc(f.quote)}»${f.quote_verified ? ' <span style="color:var(--green-dark)">✓ verify</span>' : ''}</div>` : ''}
+        <div class="muted" style="font-size:12px">${esc(f.source)} · ${esc(f.section)}${f.url ? ` · <a href="${esc(f.url)}" target="_blank" rel="noopener">источник ↗</a>` : ''}</div></div>`).join('');
     $('auditResults').innerHTML =
-      `<div class="item">${j.holes_note}</div>` +
-      j.missing_coverage.map(m => `<div class="item">🕳️ Нет покрытия: <b>${m.title}</b></div>`).join('');
+      (missing || '') +
+      (rag ? `<div class="item" style="background:var(--violet-soft)"><b>Сверка с нормативным корпусом (RAG)</b></div>${rag}` : '') +
+      (data.holes_note ? `<div class="alert info">${esc(data.holes_note)}</div>` : '');
   } finally { setBusy($('audit'), false, 'Проверить полис'); }
 };
+
+// --- Оценка 1–10 ---
+$('score').onclick = async () => {
+  if (!needText()) return;
+  setBusy($('score'), true, 'Оцениваем…');
+  try {
+    const {ok, data} = await postJSON('/api/v1/policy/score', {text: $('policyText').value});
+    if (!ok) { $('analysisResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
+    const p = data.premium_comparison || {};
+    const premiumBlock = p.found
+      ? `<div class="item"><b>Премия из полиса: ${fmt(p.premium)} ₽</b>
+          <div class="price-line">
+            <div class="price-chip"><b>${fmt(p.fair_prices.min_price)} ₽</b><span>справедливый минимум</span></div>
+            <div class="price-chip"><b>${fmt(p.fair_prices.typical_price)} ₽</b><span>типичная цена</span></div>
+            <div class="price-chip"><b>${fmt(p.fair_prices.max_price)} ₽</b><span>максимум рынка</span></div>
+          </div>
+          <div class="breakdown">${p.verdict === 'overpaid' ? '<b style="color:var(--danger)">Подозрение на переплату</b>' : p.verdict === 'suspiciously_cheap' ? '<b style="color:var(--amber)">Подозрительно дёшево — проверьте покрытие</b>' : '<b style="color:var(--green-dark)">Цена в рынке</b>'} · отношение к типичной: ${p.ratio}</div>
+          <div class="breakdown">${esc(p.note || '')}</div></div>`
+      : `<div class="item">${esc(p.note || 'Премия в полисе не распознана — сравнение цены пропущено')}</div>`;
+    const ded = data.deductions.map(d =>
+      `<div class="item deduction"><span class="pts">${d.points}</span><span>${esc(d.reason)}</span></div>`).join('');
+    $('analysisResults').innerHTML =
+      `<div class="item score-hero">
+         <div class="score-num ${data.level}">${data.score}</div>
+         <div><div class="verdict">${esc(data.verdict)}</div>
+           <div class="muted">из ${data.max_score} · формула детерминированная (не мнение ИИ)</div></div>
+       </div>
+       ${ded ? `<div class="item" style="background:var(--amber-soft)"><b>Почему сняты баллы</b></div>${ded}` : ''}
+       ${premiumBlock}`;
+    $('analysisResults').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  } finally { setBusy($('score'), false, 'Оценить 1–10'); }
+};
+
+// --- PDF-отчёт ---
+$('report').onclick = async () => {
+  if (!needText()) return;
+  setBusy($('report'), true, 'Собираем…');
+  try {
+    const r = await fetch('/api/v1/policy/report', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: $('policyText').value})});
+    if (!r.ok) {
+      const j = await r.json().catch(() => null);
+      $('analysisResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(j))}</div>`;
+      return;
+    }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'insurance-audit-report.pdf';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    $('analyzeStatus').textContent = 'Отчёт PDF скачан';
+  } finally { setBusy($('report'), false, 'Скачать отчёт (PDF)'); }
+};
+
+// --- Сравнение ---
+$('compareBtn').onclick = async () => {
+  const text_a = $('textA').value, text_b = $('textB').value;
+  if (text_a.trim().length < 20 || text_b.trim().length < 20) {
+    $('compareStatus').textContent = '';
+    $('compareResults').innerHTML = '<div class="item" style="color:var(--danger)">Заполните оба полиса (кнопки слева подставят образцы).</div>';
+    return;
+  }
+  setBusy($('compareBtn'), true, 'Сравниваем…');
+  try {
+    const {ok, data} = await postJSON('/api/v1/policy/compare', {text_a, text_b, label_a: 'Полис A', label_b: 'Полис B'});
+    if (!ok) { $('compareResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
+    const st = s => s === 'covered' ? '<span class="badge covered">покрыто</span>' : s === 'excluded' ? '<span class="badge excluded">исключено</span>' : '<span class="badge missing">нет пункта</span>';
+    const win = w => w === 'a' ? '<span class="badge paid">A лучше</span>' : w === 'b' ? '<span class="badge paid">B лучше</span>' : '<span class="badge missing">одинаково</span>';
+    const rows = data.categories.map(c =>
+      `<tr><td><b>${esc(c.title)}</b><div class="muted" style="font-size:12px">${esc(c.verdict)}</div></td>
+       <td>${st(c.policy_a_status)}</td><td>${st(c.policy_b_status)}</td><td>${win(c.winner)}</td></tr>`).join('');
+    const chips = arr => arr.length ? `<div class="chips">${arr.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : '';
+    $('compareStatus').textContent = `режим: ${data.extraction_mode}${data.note ? ' · ' + data.note : ''}`;
+    $('compareResults').innerHTML =
+      `<table class="cmp"><tr><th>Пункт</th><th>Полис A</th><th>Полис B</th><th>Итог</th></tr>${rows}</table>` +
+      `<div class="alert info"><b>${esc(data.summary)}</b></div>` +
+      chips(data.a_worse_in.map(x => 'A уступает: ' + x)) +
+      chips(data.b_worse_in.map(x => 'B уступает: ' + x));
+  } finally { setBusy($('compareBtn'), false, 'Сравнить'); }
+};
+
+// --- ОСАГО ---
+$('osagoCalc').onclick = async () => {
+  const body = {
+    city: $('oCity').value.trim(),
+    horsepower: Number($('oHp').value),
+    months: Number($('oMonths').value),
+    kbm_class: $('oKbm').value,
+    unrestricted: $('oUnlimited').checked,
+  };
+  if (!body.unrestricted) { body.age = Number($('oAge').value); body.experience = Number($('oExp').value); }
+  setBusy($('osagoCalc'), true, 'Считаем…');
+  try {
+    const {ok, data} = await postJSON('/api/v1/calc/osago', body);
+    if (!ok) { $('osagoResult').innerHTML = `<div class="alert err">${esc(formatError(data))}</div>`; return; }
+    const c = data.coefficients;
+    $('osagoResult').innerHTML =
+      `<div class="price-line">
+        <div class="price-chip"><b>${fmt(data.prices.min_price)} ₽</b><span>минимум</span></div>
+        <div class="price-chip"><b>${fmt(data.prices.typical_price)} ₽</b><span>типичная</span></div>
+        <div class="price-chip"><b>${fmt(data.prices.max_price)} ₽</b><span>максимум</span></div>
+      </div>
+      <div class="coeffs">${Object.entries(c).map(([k, v]) => `<span class="coeff">${k} <b>${v}</b></span>`).join('')}</div>
+      <div class="breakdown">${esc(data.note || '')} · тарифы ЦБ № 7204-У с изм. 7349-У</div>`;
+  } finally { setBusy($('osagoCalc'), false, 'Посчитать ОСАГО'); }
+};
+
+// --- КАСКО ---
+$('kaskoCalc').onclick = async () => {
+  const premiumRaw = $('kPremium').value;
+  const body = {
+    car_value: Number($('kValue').value),
+    franchise: Number($('kFranchise').value),
+    car_age_years: Number($('kCarAge').value),
+    driver_experience_years: Number($('kExp').value),
+    region: $('kRegion').value,
+    alarm: $('kAlarm').checked,
+    ...(premiumRaw ? {actual_premium: Number(premiumRaw)} : {}),
+  };
+  setBusy($('kaskoCalc'), true, 'Считаем…');
+  try {
+    const {ok, data} = await postJSON('/api/v1/calc/kasko', body);
+    if (!ok) { $('kaskoResult').innerHTML = `<div class="alert err">${esc(formatError(data))}</div>`; return; }
+    const v = data.verdict;
+    const verdictLine = v === 'overpaid' ? '<b style="color:var(--danger)">Подозрение на переплату</b>'
+      : v === 'suspiciously_cheap' ? '<b style="color:var(--amber)">Подозрительно дёшево — проверьте покрытие</b>'
+      : v === 'market' ? '<b style="color:var(--green-dark)">Цена в рынке</b>' : '';
+    $('kaskoResult').innerHTML =
+      `<div class="price-line">
+        <div class="price-chip"><b>${fmt(data.prices.min_price)} ₽</b><span>справедливый минимум</span></div>
+        <div class="price-chip"><b>${fmt(data.prices.typical_price)} ₽</b><span>типичная</span></div>
+        <div class="price-chip"><b>${fmt(data.prices.max_price)} ₽</b><span>максимум</span></div>
+      </div>
+      ${verdictLine ? `<div class="breakdown">${verdictLine}</div>` : ''}
+      <div class="breakdown">${esc(data.note || '')}</div>`;
+  } finally { setBusy($('kaskoCalc'), false, 'Посчитать КАСКО'); }
+};
+
+// --- Генератор демо-полиса ---
+$('generate').onclick = async () => {
+  const body = {
+    car_value: Number($('gValue').value),
+    premium: Number($('gPremium').value),
+    franchise: Number($('gFranchise').value),
+  };
+  if (!body.car_value || !body.premium) { $('generateStatus').textContent = 'Заполните страховую сумму и премию.'; return; }
+  setBusy($('generate'), true, 'Печатаем…');
+  try {
+    const r = await fetch('/api/v1/policy/generate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) {
+      const j = await r.json().catch(() => null);
+      $('generateStatus').textContent = formatError(j);
+      return;
+    }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'policy_meridian_demo.pdf';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    $('generateStatus').innerHTML = 'Полис скачан. Загрузите его в шаг 1 кнопкой выбора файла — и нажмите «Оценить 1–10»: премия ' + fmt(body.premium) + ' ₽ против справедливой вилки будет видна в блоке «Премия из полиса».';
+  } finally { setBusy($('generate'), false, 'Сгенерировать PDF-полис'); }
+};
+
+// --- Появление блоков при прокрутке ---
+(function () {
+  const els = document.querySelectorAll('.reveal');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) {
+    els.forEach(el => el.classList.add('in'));
+    return;
+  }
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, {threshold: .12, rootMargin: '0px 0px -40px 0px'});
+  els.forEach(el => io.observe(el));
+})();
 </script>
 </body>
 </html>

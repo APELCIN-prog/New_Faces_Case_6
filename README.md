@@ -1,56 +1,80 @@
 # New Faces — Case 6 «Страховой разбор»
 
-Демо-вариант кейса Insurtech (Сбер × УрФУ ИРИТ-РТФ):
+Демо-вариант кейса Insurtech (Сбер × УрФУ ИРИТ-РТФ).
 
 **Боль** — полис написан «юридическим языком», про исключения клиент узнаёт
 в момент отказа в выплате, сравнить полисы без эксперта нельзя.
 
-**Решение (baseline)**: Полис PDF → извлечение условий → «перевод на
-человеческий» → симуляция «что если» по 5 событиям + агент-аудитор «дыр»,
-который сравнивает полис с базой публичных правил.
+**Решение** — AI-аудитор полисов ОСАГО/КАСКО (ДМС — чтение и «перевод» уже
+работают, симуляция и эталоны — следующая итерация):
+
+1. **Разбор** — PDF → извлечение условий и исключений → «перевод на
+   человеческий» (GigaChat с детерминированным фолбэком на правила).
+2. **Оценка 1–10** — детерминированная формула (не LLM): вычеты за дыры
+   покрытия, нетиповые исключения и переплату, каждый — с пояснением.
+3. **Симуляция «что если»** — 5 типовых событий + свободный вопрос;
+   вердикт выплата/отказ/дыра со ссылкой на пункт договора.
+4. **Аудит против правил** — эталон base_rules + LangGraph-агент
+   (retrieve → extract → **verify** → verdict): каждая находка обязана
+   иметь дословную цитату из корпуса нормативных правил (data/rules_raw/,
+   ФЗ-40, указания ЦБ 7204-У/7349-У, тарифные политики СК), иначе она
+   отбрасывается как галлюцинация — счётчик `rejected_hallucinations`.
+5. **Сравнение двух полисов** — по категориям, с вердиктом «какой хуже и где».
+6. **Калькуляторы** — ОСАГО по формулам ЦБ (7204-У с изм. 7349-У,
+   вилка цен) и КАСКО по CatBoost-модели; сравнение премии из полиса
+   со справедливой ценой → вердикт «переплата / в рынке / подозрительно
+   дёшево».
+7. **Демо-цикл «не дай себя надуть»** — сгенерируйте PDF-полис с любой
+   премией (`/policy/generate`) → загрузите его обратно → сервис покажет
+   и переплату, и дыры покрытия. PDF-отчёт аудитора (`/policy/report`)
+   — приложить к претензии.
 
 ## Быстрый старт
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate            # Windows
-pip install -r backend/requirements.txt
+python3.13 -m venv .venv        # нужен Python 3.13 (catboost)
+.venv/bin/pip install -r backend/requirements.txt   # Windows: .venv\Scripts\...
 cd backend
-uvicorn app.main:app --reload
+../.venv/bin/python scripts/index_rules.py   # один раз: индекс правил для RAG
+../.venv/bin/python -m uvicorn app.main:app --port 8080
 ```
 
-- Демо-фронт: <http://127.0.0.1:8000/>
-- Swagger: <http://127.0.0.1:8000/docs>
-- Самотест: `pytest` из папки `backend/`
+- Демо-фронт: <http://127.0.0.1:8080/>
+- Swagger: <http://127.0.0.1:8080/docs>
+- Самотест: `../.venv/bin/python -m pytest -q` из папки `backend/`
 
-Демо работает полностью офлайн: без ключа GigaChat извлечение условий
-идёт rule-based (`extraction_mode: "rules"`). Для включения LLM-анализа
-задайте переменную окружения `GIGACHAT_API_KEY` (Authorization key из
-СБера) — тогда `/api/v1/policy/analyze` уходит в GigaChat
-(`extraction_mode: "llm"`); при сбое API — автоматический фолбэк на правила.
+Демо работает полностью офлайн: без ключа GigaChat извлечение идёт
+rule-based (`extraction_mode: "rules"`), RAG — на локальном хеш-эмбеддере.
+Для LLM-анализа задайте `GIGACHAT_API_KEY` (Authorization key из СБера) —
+тогда `/policy/analyze` уходит в GigaChat; при сбое API — автоматический
+фолбэк на правила.
 
 ## Состав демо
 
 | Часть | Где | Что умеет |
 |---|---|---|
-| Парсер PDF | `backend/app/api/routes_policy.py` + pypdf | `/api/v1/policy/parse` |
-| Извлечение исключений + «перевод на человеческий» | `backend/app/services/extractor.py` (rules), `llm_extract.py` (GigaChat) | `/api/v1/policy/analyze` |
-| Симуляция «что если» (5 событий) | `backend/app/services/simulator.py` | `/api/v1/policy/simulate` |
-| Аудитор «дыр» | `backend/app/services/auditor.py` + `data/base_rules.json` | `/api/v1/policy/audit` |
-| PDF-бланк полиса | `backend/scripts/make_policy_pdf.py` → `data/policy_meridian.pdf` | загрузка файлом через UI |
-| Фронт | `frontend/index.html` | разбор полиса, симуляция, аудит |
-| Тесты | `backend/tests/test_demo.py` | самотест пайплайна |
-| ТЗ кейса | `docs/tz.md` | ФТ/НФТ, метрики приёмки, вехи |
+| Парсер PDF | `routes_policy.py` + pypdf | `/policy/parse` (лимит 10 МБ, magic bytes, без записи на диск) |
+| Извлечение + «перевод» | `extractor.py` (rules), `llm_extract.py` (GigaChat) | `/policy/analyze` |
+| Симуляция + свой вопрос | `simulator.py`, `question_qa.py` | `/policy/simulate` |
+| Аудит + LangGraph verify | `auditor.py`, `rag_audit.py`, `rag_store.py` (ChromaDB) | `/policy/audit` |
+| Оценка 1–10 | `scorer.py` (детерминированная формула) | `/policy/score` |
+| Сравнение полисов | `comparator.py` | `/policy/compare` |
+| Калькуляторы | `calculator.py`, `ml/casco_model.py` (CatBoost) | `/calc/osago`, `/calc/kasko` |
+| PDF-отчёт и генератор полиса | `report_pdf.py`, `policy_pdf.py` | `/policy/report`, `/policy/generate` |
+| Фронт (один файл, без сборки) | `frontend/index.html` | все сценарии, включая демо-цикл |
+| Тесты (107) | `backend/tests/` | пайплайн, метрики, verify, фронт-смоук |
+| Метрики | `scripts/measure_metrics.py` → `docs/metrics-baseline.md` | precision 1.00 / recall 1.00 / ablation +0.58 |
 
 ## Команда и роли
 
 | Кто | Роль |
 |---|---|
 | Глеб | тимлид, фронтенд |
-| Дима | ревьюер, аналитик, дизайнер |
-| Тимофей | бэкенд |
-| Иван | бэкенд |
-| Александр | кибербезопасность |
-| Артём | ML-инженер |
+| Дима | презентация, аналитика |
+| Тимофей | бэкенд: калькуляторы, PDF, ревью |
+| Иван | бэкенд: RAG, LangGraph, score, compare |
+| Александр | безопасность, корпус правил, CI |
+| Артём | ML: разметка, метрики, CatBoost |
 
-Валидация кейса (метрики со слайда): `docs/qa-validation.md`.
+Валидация кейса: `docs/qa-validation.md`. Правовая база тарифов и API:
+`docs/api-contract.md`.
