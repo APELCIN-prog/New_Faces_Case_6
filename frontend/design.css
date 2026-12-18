@@ -145,7 +145,7 @@ aside p{margin:7px 0 17px}
 .sample:after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 8px 0 auto}
 .sample:hover{background:var(--hover);transform:translateY(-2px);border-color:#73c69b}
 .sample small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:3px}
-#editor{margin-top:28px;scroll-margin-top:45vh}
+#editor{margin-top:28px;scroll-margin-top:65vh}
 
 .step-head{margin:14px 0 24px}
 main>section>.step-head{min-height:215px;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
