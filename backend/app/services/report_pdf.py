@@ -150,9 +150,10 @@ def build_report_pdf(
     if premium_comparison.get("found"):
         p = premium_comparison
         fair = p["fair_prices"]
+        sum_part = f" · Страховая сумма: {p['car_value']:,} ₽" if p.get("car_value") else ""
         story.append(Paragraph(
-            f"• Премия из полиса: {p['premium']:,} ₽ · Страховая сумма: {p['car_value']:,} ₽"
-            .replace(",", " "), body))
+            f"• Премия из полиса: {p['premium']:,} ₽".replace(",", " ") + sum_part.replace(",", " "),
+            body))
         story.append(Paragraph(
             f"• Справедливая вилка КАСКО: {fair['min_price']:,}–{fair['max_price']:,} ₽ "
             f"(типично {fair['typical_price']:,} ₽), отношение {p['ratio']}".replace(",", " "), body))

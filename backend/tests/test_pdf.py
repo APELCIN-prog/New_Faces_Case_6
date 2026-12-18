@@ -69,10 +69,26 @@ def test_compare_premium_overpaid():
     assert cmp["verdict"] == "overpaid"
 
 
-def test_compare_premium_osago_skipped():
-    cmp = compare_premium("Полис ОСАГО. Страховая премия: 10 000 рублей.")
+def test_compare_premium_osago_reference():
+    """ОСАГО: премия сравнивается с опорным профилем ЦБ (типовой город/класс/возраст)."""
+    text = "Полис ОСАГО. Страховая премия: 8 894 (восемь тысяч) рубля 88 копеек."
+    cmp = compare_premium(text)
+    assert cmp["found"] is True
+    assert cmp["premium"] == 8894
+    assert cmp["fair_prices"]["typical_price"] == 8166
+    assert cmp["verdict"] == "market" and cmp["ratio"] == 1.09
+    assert "типовым профилем" in cmp["note"]
+
+
+def test_compare_premium_osago_overpaid():
+    cmp = compare_premium("Полис ОСАГО. Страховая премия: 30 000 рублей.")
+    assert cmp["found"] is True and cmp["verdict"] == "overpaid"
+
+
+def test_compare_premium_osago_no_premium():
+    cmp = compare_premium("Полис ОСАГО без указания премии в реквизитах " + "текст " * 20)
     assert cmp["found"] is False
-    assert "ОСАГО" in cmp["note"]
+    assert "премия" in cmp["note"].lower()
 
 
 def test_compare_premium_not_found():

@@ -379,16 +379,48 @@ def _first_int(text: str, pattern: str) -> Optional[int]:
     return int(digits) if digits else None
 
 
-def compare_premium(text: str) -> dict:
-    """Третий вид вердикта: премия из полиса против справедливой вилки КАСКО.
+# shortcut: опорный профиль для ОСАГО — город/КБМ из текста полиса не извлечь;
+# это оценка «примерно такой же страховки», точную вилку даёт /calc/osago
+_OSAGO_REF = {"KBM": 1.17, "KVS": 0.97, "KM": 1.1, "KT": (0.70, 1.30, 1.80)}
+_OSAGO_REF_NOTE = (
+    "ОСАГО тарифицируется указаниями ЦБ. Сравнение с типовым профилем "
+    "(крупный город, класс КБМ 3, возраст 30+/стаж 10+, ~100 л.с.); "
+    "точную вилку для ваших города и КБМ посчитайте в калькуляторе ОСАГО"
+)
 
+
+def osago_reference_prices() -> dict:
+    """Вилка «примерно такой же» ОСАГО по типовому профилю (см. _OSAGO_REF)."""
+    base = TB_TYPICAL * _OSAGO_REF["KBM"] * _OSAGO_REF["KVS"] * _OSAGO_REF["KM"]
+    return {f"{name}_price": round(base * kt) for name, kt in zip(("min", "typical", "max"), _OSAGO_REF["KT"])}
+
+
+def compare_premium(text: str) -> dict:
+    """Третий вид вердикта: премия из полиса против справедливой вилки.
+
+    КАСКО — против рыночного коридора; ОСАГО — против опорного профиля ЦБ.
     Ваня использует этот словарь в /policy/score; отчёт — в /policy/report.
     """
     if "ОСАГО" in text.upper():
+        premium = _first_int(text, _PREMIUM_RE)
+        if not premium:
+            return {
+                "found": False,
+                "verdict": None,
+                "note": "Полис ОСАГО: страховая премия в тексте не распознана",
+            }
+        fair = osago_reference_prices()
+        ratio = premium / fair["typical_price"]
+        verdict = "overpaid" if ratio >= 1.25 else ("suspiciously_cheap" if ratio <= 0.75 else "market")
         return {
-            "found": False,
-            "verdict": None,
-            "note": "Полис ОСАГО: премия тарифицируется указаниями ЦБ — сравните её через /calc/osago",
+            "found": True,
+            "premium": premium,
+            "car_value": None,
+            "franchise": 0,
+            "fair_prices": fair,
+            "ratio": round(ratio, 2),
+            "verdict": verdict,
+            "note": _OSAGO_REF_NOTE,
         }
 
     premium = _first_int(text, _PREMIUM_RE)

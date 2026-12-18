@@ -275,8 +275,17 @@ function exclusionTopic(item) {
   };
   if (Object.hasOwn(topics,item.category)) return topics[item.category];
   const match = item.original.match(/косметологические процедуры|санаторно-курортное лечение|дополнительное оборудование|естественный износ|моральный вред|такси|каршеринг|передач[ае] управления/i);
-  if (!match) return 'Ограничение № ' + item.id;
-  return match[0].charAt(0).toUpperCase() + match[0].slice(1);
+  if (match) return match[0].charAt(0).toUpperCase() + match[0].slice(1);
+  const brief = item.original
+    .replace(/^не является страховым случаем[\s,-]*/i, '')
+    .replace(/^не покрыва(ется|ются)[\s,-]*/i, '')
+    .replace(/^страховая компания не возмещает[\s,-]*/i, '')
+    .replace(/^по настоящему договору не застраховано[\s,-]*/i, '')
+    .replace(/^не застраховано[\s,-]*/i, '')
+    .replace(/^(причинение вреда|причинённый вред|ущерб,? ?причинённый)[\s,-]*/i, '')
+    .trim();
+  const text = (brief || item.original).slice(0, 70);
+  return text.charAt(0).toUpperCase() + text.slice(1) + (text.length >= 70 ? '…' : '');
 }
 function renderTerms(data) {
   const covered = data.coverage.map(c => `<span>${icon('paid')}${esc(c.title)}</span>`).join('');
