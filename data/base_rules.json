@@ -17,5 +17,19 @@
       { "category": "third_party_liability", "title": "Ответственность перед третьими лицами (до 400 тыс. ₽ за вред имуществу, до 500 тыс. ₽ за вред здоровью)" },
       { "category": "europe_protocol", "title": "Оформление по европротоколу" }
     ]
+  },
+  "dms": {
+    "description": "База публичных правил ДМС — эталон для агента-аудитора «дыр».",
+    "source": "Правила ДМС на сайтах страховщиков (инструменты кейса)",
+    "standard_coverage": [
+      { "category": "outpatient", "title": "Амбулаторно-поликлиническая помощь" },
+      { "category": "inpatient", "title": "Стационарное лечение и операции" },
+      { "category": "emergency", "title": "Скорая и неотложная помощь" },
+      { "category": "diagnostics", "title": "Диагностика и анализы" },
+      { "category": "dental", "title": "Стоматология" },
+      { "category": "home_visit", "title": "Вызов врача на дом" },
+      { "category": "prophylaxis", "title": "Чекапы, диспансеризация и прививки" },
+      { "category": "optics", "title": "Офтальмология и подбор очков" }
+    ]
   }
 }

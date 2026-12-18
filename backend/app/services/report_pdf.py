@@ -6,6 +6,7 @@
 """
 import io
 from datetime import date
+from html import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -13,6 +14,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from app import dms
 from app.services.pdf_fonts import register_fonts
 
 GREEN = colors.HexColor("#0E7A24")
@@ -44,6 +46,7 @@ def build_report_pdf(
     simulation: list,
     audit: dict,
     premium_comparison: dict,
+    services=None,
 ) -> bytes:
     register_fonts()
 
@@ -79,6 +82,26 @@ def build_report_pdf(
         meta += f" · {pipeline_note}"
     story.append(Paragraph(meta, small))
     story.append(Spacer(1, 8))
+
+    if services:
+        rating = dms.score(services)
+        headline = f"ДМС · полнота покрытия {rating['score']} из 10" if rating["score"] else "ДМС · недостаточно данных"
+        story.append(Paragraph(headline, h2))
+        story.append(Paragraph(rating["note"] or "Проверены восемь групп услуг. Стоимость и размеры лимитов не оценивались.", body))
+        labels = {"covered": "Включено", "excluded": "Есть исключение",
+                  "conditional": "Уточнить", "missing": "Не указано"}
+        for service in services:
+            label = labels[service["status"]]
+            if service["status"] == "covered" and service["limited"]:
+                label = "Включено с условиями"
+            story.append(Paragraph(f"{service['title']} — {label}", h2))
+            for quote in service["quotes"]:
+                story.append(Paragraph(escape(quote), bullet))
+        story.append(Paragraph("ЧТО ЕСЛИ", h2))
+        for event in simulation:
+            story.append(Paragraph(f"{event['title']}. {event['reason']}", body))
+        doc.build(story)
+        return buf.getvalue()
 
     story.append(Paragraph("ЧТО ПОКРЫТО", h2))
     if coverage:

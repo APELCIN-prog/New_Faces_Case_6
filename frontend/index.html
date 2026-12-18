@@ -126,9 +126,9 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 3-6h12l3 6v8h-3v-2H6v2H3zM3 11h18M6 14h2m8 0h2"/></svg>
         Калькулятор КАСКО
       </a>
-      <a href="#demo">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v5h5M9 14h6m-3-3v6"/></svg>
-        Генератор PDF
+      <a href="#dms">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l8.84 8.84 8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+        Калькулятор ДМС
       </a>
     </nav>
   </div>
@@ -146,7 +146,7 @@
   <section id="policy">
     <div class="hero">
       <div>
-        <div class="eyebrow"><i></i> ОСАГО &nbsp; / &nbsp; КАСКО</div>
+        <div class="eyebrow"><i></i> ОСАГО &nbsp; / &nbsp; КАСКО &nbsp; / &nbsp; ДМС</div>
         <h1>Страховой полис<br><span>простыми словами</span></h1>
         <p>Узнайте, что покрывает страховка, когда могут отказать в выплате и за что вы переплачиваете.</p>
       </div>
@@ -174,6 +174,8 @@
         <p class="muted">Выберите готовый полис для разбора</p>
         <button class="sample" id="loadSample"><span>СтрахГарант<small>КАСКО · Стандарт</small></span></button>
         <button class="sample" id="loadSampleCheap"><span>Меридиан<small>КАСКО · Эконом</small></span></button>
+        <button class="sample" id="loadSampleDmsFull"><span>МедГарант<small>ДМС · Комфорт</small></span></button>
+        <button class="sample" id="loadSampleDmsCheap"><span>МедЛайн<small>ДМС · Эконом</small></span></button>
       </aside>
     </div>
     <section class="card" id="editor" hidden aria-label="Разбор документа">
@@ -231,6 +233,8 @@
               <option value="" selected disabled>Выбрать пример</option>
               <option value="strakhgarant">СтрахГарант</option>
               <option value="meridian">Меридиан</option>
+              <option value="medgarant">МедГарант</option>
+              <option value="medline">МедЛайн</option>
             </select>
           </div>
           <textarea id="textA" placeholder="Вставьте текст полиса" rows="5"></textarea>
@@ -242,6 +246,8 @@
               <option value="" selected disabled>Выбрать пример</option>
               <option value="strakhgarant">СтрахГарант</option>
               <option value="meridian">Меридиан</option>
+              <option value="medgarant">МедГарант</option>
+              <option value="medline">МедЛайн</option>
             </select>
           </div>
           <textarea id="textB" placeholder="Вставьте текст полиса" rows="5"></textarea>
@@ -347,37 +353,49 @@
     </form>
   </section>
 
-  <section id="demo" class="pricing" hidden>
+  <section id="dms" class="pricing" hidden>
     <div class="step-head">
-      <svg aria-hidden="true" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M32 4H10v42h32V14L32 4v11h10M17 22h17M17 29h10M17 36h6"/></svg>
+      <svg aria-hidden="true" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M45.15 9.99a11.92 11.92 0 0 0-16.86 0L26 12.28l-2.3-2.3a11.92 11.92 0 0 0-16.86 16.86l19.15 19.15 19.15-19.15a11.92 11.92 0 0 0 0-16.86Z"/></svg>
       <div>
-        <h2>Создать учебный полис</h2>
-        <p class="muted">Задайте условия и скачайте полис КАСКО. Его можно загрузить в «Разбор полиса» и проверить покрытие.</p>
+        <h2>Калькулятор ДМС</h2>
+        <p class="muted">Ориентировочная стоимость добровольного медицинского страхования по вашему профилю. Уже есть полис? Укажите его цену для сравнения.</p>
       </div>
     </div>
     <form class="card">
       <div class="fields">
         <div>
-          <label for="gValue">Страховая сумма</label>
-          <div class="measured"><input id="gValue" class="money" inputmode="numeric" aria-describedby="gValueUnit" value="900 000" required><span id="gValueUnit">₽</span></div>
+          <label for="dAge">Возраст</label>
+          <div class="measured"><input id="dAge" type="number" inputmode="numeric" min="18" max="75" value="35" aria-describedby="dAgeUnit" required><span id="dAgeUnit">лет</span></div>
         </div>
         <div>
-          <label for="gPremium">Цена полиса</label>
-          <div class="measured"><input id="gPremium" class="money" inputmode="numeric" aria-describedby="gPremiumUnit" value="70 000" required><span id="gPremiumUnit">₽</span></div>
+          <label for="dGender">Пол</label>
+          <select id="dGender"><option value="ж" selected>женский</option><option value="м">мужской</option></select>
         </div>
         <div>
-          <label for="gFranchise">Франшиза</label>
-          <div class="measured"><input id="gFranchise" class="money" inputmode="numeric" aria-describedby="gFranchiseUnit franchiseHint" value="20 000" required><span id="gFranchiseUnit">₽</span></div>
+          <label for="dRegion">Регион</label>
+          <select id="dRegion"><option>Москва</option><option>Санкт-Петербург</option><option selected>Екатеринбург</option><option>Другой регион</option></select>
+        </div>
+        <div>
+          <label for="dProgram">Программа</label>
+          <select id="dProgram"><option>базовая</option><option selected>стандартная</option><option>расширенная</option><option>премиум</option></select>
+        </div>
+        <div>
+          <label for="dChronic">Хронические заболевания</label>
+          <div class="measured"><input id="dChronic" type="number" inputmode="numeric" min="0" max="3" value="0" aria-describedby="dChronicUnit" required><span id="dChronicUnit">шт</span></div>
+        </div>
+        <div>
+          <label for="dPremium">Цена вашего полиса</label>
+          <div class="measured"><input id="dPremium" class="money" inputmode="numeric" aria-describedby="dPremiumUnit" placeholder="Необязательно"><span id="dPremiumUnit">₽</span></div>
         </div>
       </div>
       <div class="form-actions">
-        <span class="demo-note" id="franchiseHint">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.15"/></svg>
-          Франшиза — часть ущерба, которую вы оплачиваете сами.
-        </span>
-        <button class="btn" id="generate" type="submit">Скачать PDF</button>
+        <label class="toggle" title="Горные лыжи, единоборства, мотоспорт и другие виды с высоким риском травм — страховщики добавляют к цене надбавку ~10–25%">
+          <input type="checkbox" role="switch" id="dSport">
+          Опасные виды спорта (лыжи, единоборства, мотоспорт)
+        </label>
+        <button class="btn" id="dmsCalc" type="submit">Рассчитать ДМС</button>
       </div>
-      <div id="generateStatus" class="output" role="status"></div>
+      <div id="dmsResult" class="output" role="status"></div>
     </form>
   </section>
 
@@ -577,9 +595,10 @@ $('compareBtn').onclick = async () => {
 // В полях суммы разделены пробелами, в API отправляем целые рубли.
 const moneyValue = input => Number(input.value.replace(/\s/g, ''));
 const limits = {
-  kValue: [10001, 50000000], gValue: [10001, 50000000],
-  kFranchise: [0, 5000000], gFranchise: [0, 5000000],
-  kPremium: [1, Number.MAX_SAFE_INTEGER], gPremium: [1, 10000000],
+  kValue: [10001, 50000000],
+  kFranchise: [0, 5000000],
+  kPremium: [1, Number.MAX_SAFE_INTEGER],
+  dPremium: [1, Number.MAX_SAFE_INTEGER],
 };
 for (const input of document.querySelectorAll('.money')) {
   const [min, max] = limits[input.id];
@@ -683,32 +702,38 @@ $('kaskoCalc').form.onsubmit = async event => {
   } finally { setBusy($('kaskoCalc'), false, 'Рассчитать КАСКО'); }
 };
 
-// --- Генератор демо-полиса ---
-$('generate').form.onsubmit = async event => {
+// --- ДМС ---
+$('dmsCalc').form.onsubmit = async event => {
   event.preventDefault();
+  const premiumRaw = moneyValue($('dPremium'));
   const body = {
-    car_value: moneyValue($('gValue')),
-    premium: moneyValue($('gPremium')),
-    franchise: moneyValue($('gFranchise')),
+    age_years: Number($('dAge').value),
+    gender: $('dGender').value,
+    region: $('dRegion').value,
+    program: $('dProgram').value,
+    chronic_count: Number($('dChronic').value),
+    sport: $('dSport').checked,
+    ...(premiumRaw ? {actual_premium: premiumRaw} : {}),
   };
-  setBusy($('generate'), true, 'Готовим PDF…');
+  setBusy($('dmsCalc'), true, 'Считаем…');
   try {
-    const r = await fetch('/api/v1/policy/generate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-    if (!r.ok) {
-      const j = await r.json().catch(() => null);
-      $('generateStatus').textContent = formatError(j);
-      return;
-    }
-    const blob = await r.blob();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'policy_meridian_demo.pdf';
-    a.click();
-    URL.revokeObjectURL(a.href);
-    $('generateStatus').innerHTML = 'PDF готов. <a href="#policy">Перейти к разбору полиса</a>';
+    const {ok, data} = await postJSON('/api/v1/calc/dms', body);
+    if (!ok) { $('dmsResult').innerHTML = `<div class="alert err">${esc(formatError(data))}</div>`; return; }
+    const v = data.verdict;
+    const verdictLine = v === 'overpaid' ? '<b style="color:var(--danger)">Подозрение на переплату</b>'
+      : v === 'suspiciously_cheap' ? '<b style="color:var(--amber)">Подозрительно дёшево — проверьте покрытие</b>'
+      : v === 'market' ? '<b style="color:var(--green-dark)">Цена в рынке</b>' : '';
+    $('dmsResult').innerHTML =
+      `<div class="price-line">
+        <div class="price-chip"><b>${fmt(data.prices.min_price)} ₽</b><span>Минимум</span></div>
+        <div class="price-chip"><b>${fmt(data.prices.typical_price)} ₽</b><span>Ориентир</span></div>
+        <div class="price-chip"><b>${fmt(data.prices.max_price)} ₽</b><span>Максимум</span></div>
+      </div>
+      ${verdictLine ? `<div class="breakdown">${verdictLine}</div>` : ''}
+      <div class="breakdown">Оценка по учебным данным. Цена страховщика может отличаться.</div>`;
   } catch {
-    $('generateStatus').textContent = 'Не удалось создать PDF. Попробуйте ещё раз.';
-  } finally { setBusy($('generate'), false, 'Скачать PDF'); }
+    $('dmsResult').textContent = 'Не удалось рассчитать стоимость. Попробуйте ещё раз.';
+  } finally { setBusy($('dmsCalc'), false, 'Рассчитать ДМС'); }
 };
 
 const drawer = $('drawer');
@@ -739,6 +764,6 @@ window.addEventListener('hashchange', openPage);
 openPage();
 
 </script>
-<script src="policy.js?v=dark1"></script>
+<script src="policy.js?v=dms2"></script>
 </body>
 </html>

@@ -276,6 +276,92 @@ def kasko_fair_price(
     return {"rates": None, "prices": prices, "verdict": verdict, "note": note}
 
 
+# ---------- ДМС: CatBoost-модель (Артём, по образцу КАСКО) ----------
+
+_DMS_MODEL_PATH = Path(__file__).resolve().parents[3] / "data" / "dms_model.joblib"
+_dms_model_cache = None
+
+_DMS_REGION_MULT = {"Москва": 1.35, "Санкт-Петербург": 1.15, "Екатеринбург": 1.00, "Другой регион": 0.90}
+_DMS_PROGRAM_MULT = {"базовая": 0.80, "стандартная": 1.00, "расширенная": 1.45, "премиум": 2.20}
+
+
+def _load_dms_model():
+    global _dms_model_cache
+    if _dms_model_cache is None:
+        import joblib
+
+        _dms_model_cache = joblib.load(_DMS_MODEL_PATH)
+    return _dms_model_cache
+
+
+def _dms_typical_premium(age_years, gender, region, program, chronic_count, sport) -> int:
+    """Типичная премия ДМС по CatBoost; любое исключение уходит вверх → эвристика."""
+    import pandas as pd
+
+    model = _load_dms_model()
+    df = pd.DataFrame([{
+        "age_years": int(age_years),
+        "gender": gender,
+        "region": region,
+        "program": program,
+        "chronic_count": int(chronic_count),
+        "sport": int(bool(sport)),
+    }])
+    return int(model.predict(df)[0])
+
+
+def dms_fair_price(
+    age_years: int,
+    gender: str,
+    region: str,
+    program: str,
+    chronic_count: int = 0,
+    sport: bool = False,
+    actual_premium: Optional[int] = None,
+) -> dict:
+    """Вилка справедливой цены ДМС по профилю застрахованного (CatBoost, ±20%)."""
+    if age_years < 18 or age_years > 75:
+        raise ValueError("Возраст застрахованного — от 18 до 75 лет")
+    if chronic_count < 0 or chronic_count > 3:
+        raise ValueError("Число хронических заболеваний — от 0 до 3")
+
+    try:
+        typical = _dms_typical_premium(age_years, gender, region, program, chronic_count, sport)
+        note = ("CatBoost-модель ДМС (синтетический датасет, MAPE 4,0% на тесте; "
+                "коридор ±20% — рыночный разброс).")
+    except Exception:
+        # тарифная эвристика — та же учебная формула, что в генераторе датасета
+        typical = round(
+            25_000
+            * (1.0 + 0.035 * max(0, age_years - 18))
+            * (1.03 if gender == "ж" else 1.00)
+            * _DMS_REGION_MULT[region]
+            * _DMS_PROGRAM_MULT[program]
+            * (1.0 + 0.22 * chronic_count)
+            * (1.12 if sport else 1.00)
+            + 3_000
+        )
+        note = "Модель ДМС недоступна — тарифная эвристика (учебные коэффициенты)."
+
+    prices = {
+        "min_price": round(typical * 0.8),
+        "typical_price": round(typical),
+        "max_price": round(typical * 1.2),
+    }
+
+    verdict = None
+    if actual_premium is not None:
+        ratio = actual_premium / prices["typical_price"]
+        if ratio >= 1.25:
+            verdict = "overpaid"
+        elif ratio <= 0.75:
+            verdict = "suspiciously_cheap"
+        else:
+            verdict = "market"
+
+    return {"rates": None, "prices": prices, "verdict": verdict, "note": note}
+
+
 # ---------- Премия из текста полиса vs справедливая цена ----------
 
 _PREMIUM_RE = r"страхова[яй]\s+премия\D{0,60}?(\d[\d\s\u00a0]{2,18})"

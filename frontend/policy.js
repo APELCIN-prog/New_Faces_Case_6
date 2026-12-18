@@ -72,6 +72,8 @@ async function loadDocument(title, read, sample = false) {
 
 $('loadSample').onclick = () => loadDocument('СтрахГарант · КАСКО Стандарт', () => getSample('strakhgarant'), true);
 $('loadSampleCheap').onclick = () => loadDocument('Меридиан · КАСКО Эконом', () => getSample('meridian'), true);
+$('loadSampleDmsFull').onclick = () => loadDocument('МедГарант · ДМС Комфорт', () => getSample('medgarant'), true);
+$('loadSampleDmsCheap').onclick = () => loadDocument('МедЛайн · ДМС Эконом', () => getSample('medline'), true);
 $('file').onchange = () => {
   const file = $('file').files[0];
   if (!file) return;
@@ -265,10 +267,14 @@ function exclusionTopic(item) {
     alcohol:'Вождение в состоянии опьянения',offroad:'Гонки и бездорожье',
     unofficial_repair:'Ремонт без согласования',terror:'Военные действия и теракты',
     tow:'Эвакуация',assistance:'Помощь на дороге',glass:'Стёкла, фары и зеркала',
-    damage:'Повреждение автомобиля',theft:'Угон',nature:'Стихийные бедствия и пожар'
+    damage:'Повреждение автомобиля',theft:'Угон',nature:'Стихийные бедствия и пожар',
+    preexisting:'Хронические болезни до договора',outpatient:'Приёмы врачей',
+    inpatient:'Стационар и операции',emergency:'Скорая помощь',
+    diagnostics:'Анализы и МРТ/КТ',dental:'Стоматология',
+    home_visit:'Вызов врача на дом',prophylaxis:'Чекапы и прививки',optics:'Офтальмология и очки'
   };
   if (Object.hasOwn(topics,item.category)) return topics[item.category];
-  const match = item.original.match(/дополнительное оборудование|естественный износ|моральный вред|такси|каршеринг|передач[ае] управления/i);
+  const match = item.original.match(/косметологические процедуры|санаторно-курортное лечение|дополнительное оборудование|естественный износ|моральный вред|такси|каршеринг|передач[ае] управления/i);
   if (!match) return 'Ограничение № ' + item.id;
   return match[0].charAt(0).toUpperCase() + match[0].slice(1);
 }
@@ -293,20 +299,29 @@ function eventExplanation(event) {
 }
 function renderEvents(events) {
   const names = {crash_at_fault:'ДТП по вашей вине',theft:'Угон автомобиля',nature:'Град или наводнение',
-    drunk_crash:'ДТП в состоянии опьянения',glass_no_crash:'Стекло или фара без ДТП'};
+    drunk_crash:'ДТП в состоянии опьянения',glass_no_crash:'Стекло или фара без ДТП',
+    flu_visit:'Простуда — приём терапевта',appendicitis:'Аппендицит — операция',
+    toothache:'Зуб — лечение у стоматолога',ambulance_call:'Вызов скорой',mrt_scan:'МРТ-обследование'};
   const questions = {
     crash_at_fault:'Какой будет франшиза, если я виноват в ДТП?',
     theft:'Какие документы и ключи нужны для обращения при угоне?',
     nature:'Какие природные явления входят в договор и как подтвердить ущерб?',
     drunk_crash:'Какими документами подтверждают состояние водителя?',
-    glass_no_crash:'Можно ли заменить стекло без справки о ДТП и сколько раз за год?'
+    glass_no_crash:'Можно ли заменить стекло без справки о ДТП и сколько раз за год?',
+    flu_visit:'Нужно ли направление на приём к специалисту и какой лимит визитов в год?',
+    appendicitis:'Какой лимит на госпитализацию и кто выбирает клинику для операции?',
+    toothache:'Какой годовой лимит на стоматологию и входят ли анестезия и материалы?',
+    ambulance_call:'Скорая только сети клиник или любая служба? Кто оплачивает перевозку?',
+    mrt_scan:'Нужно ли направление врача на МРТ и есть ли лимит на исследования в год?'
   };
   const entries = events.map(e => ({
     name:names[e.event_key] || e.title,icon:e.event_key,label:eventLabel(e.verdict),
     body:eventExplanation(e) + (questions[e.event_key] ?
       `<div class="prompt-card"><strong>Что спросить у страховщика</strong>${esc(questions[e.event_key])}</div>` : '')
   }));
-  return reader('Что произойдёт при ДТП и других событиях',entries,'event') || '<p>События не найдены.</p>';
+  const isDms = events.length && events[0].event_key !== 'crash_at_fault' && !!names.flu_visit && events.some(e => e.event_key === 'flu_visit');
+  const heading = isDms ? 'Что произойдёт при обращении за медпомощью' : 'Что произойдёт при ДТП и других событиях';
+  return reader(heading,entries,'event') || '<p>События не найдены.</p>';
 }
 $('askForm').onsubmit = async event => {
   event.preventDefault();

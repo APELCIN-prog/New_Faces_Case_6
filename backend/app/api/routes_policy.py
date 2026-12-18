@@ -35,6 +35,8 @@ ALLOWED_MIME_TYPES = {
 SAMPLE_POLICIES = {
     "strakhgarant": Path(__file__).resolve().parents[3] / "data" / "sample_policy_full.txt",
     "meridian": Path(__file__).resolve().parents[3] / "data" / "sample_policy_cheap.txt",
+    "medgarant": Path(__file__).resolve().parents[3] / "data" / "sample_policy_dms_full.txt",
+    "medline": Path(__file__).resolve().parents[3] / "data" / "sample_policy_dms_economy.txt",
 }
 
 
@@ -249,7 +251,20 @@ async def score_policy_endpoint(request: Request, payload: PolicyTextRequest):
 @router.post("/compare", response_model=PolicyCompareResult)
 @policy_limiter.limit(POLICY_RATE_LIMIT)
 async def compare_policies(request: Request, payload: PolicyCompareRequest):
-    """Сравнение двух полисов по категориям покрытий и исключений."""
+    """Сравнение двух полисов одного вида по категориям покрытий и исключений."""
+    _PRODUCT_LABELS = {"casco": "КАСКО", "osago": "ОСАГО", "dms": "ДМС"}
+    product_a = _detect_product(payload.text_a)
+    product_b = _detect_product(payload.text_b)
+    if product_a != product_b:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Нельзя сравнивать полисы разных видов: полис A — "
+                f"{_PRODUCT_LABELS[product_a]}, полис B — {_PRODUCT_LABELS[product_b]}. "
+                "Выберите полисы одного вида."
+            ),
+        )
+
     analysis_a, mode_a, note_a = _extract_policy_terms(payload.text_a)
     analysis_b, mode_b, note_b = _extract_policy_terms(payload.text_b)
 
@@ -264,6 +279,7 @@ async def compare_policies(request: Request, payload: PolicyCompareRequest):
         analysis_b=analysis_b,
         label_a=payload.label_a,
         label_b=payload.label_b,
+        product=product_a,
     )
     return PolicyCompareResult(
         **comparison,

@@ -14,11 +14,14 @@ from app.services.translator import COVERAGE_TITLES, translate_exclusion
 
 VALID_CATEGORIES = {
     "damage", "theft", "nature", "glass", "alcohol", "offroad",
-    "unofficial_repair", "terror", "tow", "assistance", "other",
+    "unofficial_repair", "terror", "tow", "assistance",
+    "outpatient", "inpatient", "emergency", "diagnostics", "dental", "preexisting",
+    "home_visit", "prophylaxis", "optics",
+    "other",
 }
 
 SYSTEM_PROMPT = (
-    "Ты — аналитик страховых полисов. Тебе дают текст полиса КАСКО на русском языке.\n"
+    "Ты — аналитик страховых полисов. Тебе дают текст полиса (КАСКО или ДМС) на русском языке.\n"
     "Задача:\n"
     "1) Найти, ЧТО покрывается (список coverage).\n"
     "2) Найти ВСЕ исключения из покрытия (список exclusions) — только явные пункты про то,\n"
@@ -26,7 +29,11 @@ SYSTEM_PROMPT = (
     "3) Для каждого исключения написать поле human — пересказ простым языком для клиента,\n"
     "   1–2 предложения, без канцелярита.\n"
     "Категорию каждого пункта выбери строго из перечня:\n"
-    "damage, theft, nature, glass, alcohol, offroad, unofficial_repair, terror, tow, assistance, other.\n"
+    "КАСКО: damage, theft, nature, glass, alcohol, offroad, unofficial_repair, terror, tow, assistance.\n"
+    "ДМС: outpatient (приёмы врачей), inpatient (стационар), emergency (скорая),\n"
+    "diagnostics (анализы/МРТ/КТ), dental (стоматология), preexisting (хронические/предсуществующие),\n"
+    "home_visit (вызов врача на дом), prophylaxis (чекапы/прививки), optics (офтальмология/очки).\n"
+    "Не подходит ничего — ставь other.\n"
     "Ответ верни ТОЛЬКО валидный JSON без пояснений, по схеме:\n"
     '{"coverage": [{"category": "...", "title": "краткое название покрытия"}],'
     ' "exclusions": [{"original": "цитата из полиса", "category": "...", "human": "пересказ"}]}\n'

@@ -279,7 +279,7 @@ textarea::placeholder{color:#95b5ad}
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   gap:24px;
 }
-.fields label,.toggle,.demo-note{
+.fields label,.toggle{
   color:var(--text);font:470 15px/1.4 var(--body);letter-spacing:-.015em;
   text-transform:none;margin:0;
 }
@@ -313,7 +313,7 @@ textarea::placeholder{color:#95b5ad}
   display:flex;align-items:center;justify-content:space-between;gap:18px;
   margin-top:28px;padding-top:24px;border-top:1px solid var(--line);
 }
-.toggle,.demo-note{display:inline-flex;gap:12px;align-items:center}
+.toggle{display:inline-flex;gap:12px;align-items:center}
 .toggle{cursor:pointer;min-height:44px;user-select:none}
 .toggle input[type=checkbox]{
   appearance:none;flex:none;margin:0;padding:3px;
@@ -338,11 +338,6 @@ textarea::placeholder{color:#95b5ad}
   mask:var(--action-icon) center / contain no-repeat;
   --action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h17m-7-7 7 7-7 7'/%3E%3C/svg%3E");
 }
-#generate:not(:disabled)::after{
-  --action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4'/%3E%3C/svg%3E");
-}
-.demo-note{font-size:14px;color:var(--muted);font-weight:400;gap:8px}
-.demo-note svg{flex:none;width:20px;height:20px}
 .output:not(:empty){margin-top:22px;animation:rise .3s var(--ease)}
 .output a{color:var(--green)}
 .output details{margin-top:14px;font-size:14px}
@@ -399,7 +394,7 @@ textarea::placeholder{color:#95b5ad}
   .hero p,main>section>.step-head .muted{font-size:16px}
 }
 @media(max-width:860px){
-  .pricing:not(#demo) .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pricing .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fields label{font-size:14px}
   .start{grid-template-columns:1fr}
   .hero{grid-template-columns:1.55fr 1fr}
@@ -436,12 +431,12 @@ textarea::placeholder{color:#95b5ad}
   .privacy,#drop span{font-size:12px}
   #drop strong{font-size:15px}
   #drop{margin-top:15px}
-  .fields,.pricing:not(#demo) .fields{grid-template-columns:minmax(0,1fr)}
+  .fields,.pricing .fields{grid-template-columns:minmax(0,1fr)}
   .pricing form{padding:20px}
   .form-actions{flex-direction:column;align-items:stretch;gap:14px;margin-top:20px;padding-top:16px}
   .fields label{margin-bottom:7px}
   .fields input,.fields select{height:50px}
-  .toggle,.demo-note{font-size:14px}
+  .toggle{font-size:14px}
   nav a{font-size:15px;min-height:54px;padding:10px 12px;gap:10px}
   .row .btn{flex-grow:1}
   footer .inner{gap:8px}
@@ -450,3 +445,16 @@ textarea::placeholder{color:#95b5ad}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+.sample-switch{margin:12px 0 16px;max-width:100%}
+.sample-switch button{flex:1;padding:7px 12px}
+#healthSamples .sample:before{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%2374f6cf' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M16 27 5 16C-2 6 10 0 16 9 22 0 34 6 27 16Z M5 16h6l3-4 4 8 3-4h6'/%3E%3C/svg%3E");
+}
+#healthSamples #loadRitm:before{filter:hue-rotate(45deg)}
+.document{min-width:0}
+.document .attach-file{font-family:var(--body);text-transform:none;letter-spacing:0;position:relative;cursor:pointer;width:fit-content;max-width:100%;margin:0 0 12px;color:var(--green)}
+.attach-file span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.attach-file svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;flex:none}
+.attach-file input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;padding:0}
+.attach-file:focus-within{outline:2px solid var(--green)}
