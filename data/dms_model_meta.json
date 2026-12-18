@@ -1,0 +1,36 @@
+{
+  "model": "DmsModel(CatBoostRegressor, log-target)",
+  "features": [
+    "age_years",
+    "gender",
+    "region",
+    "program",
+    "chronic_count",
+    "sport"
+  ],
+  "cat_features": [
+    "gender",
+    "region",
+    "program"
+  ],
+  "target": "premium_rub",
+  "dataset": {
+    "train_rows": 10000,
+    "test_rows": 2000,
+    "generator": "backend/scripts/make_dms_dataset.py",
+    "synthetic": true,
+    "seed": 42
+  },
+  "metrics": {
+    "mape_train": 0.0392,
+    "mape_test": 0.0402,
+    "goal_max_mape": 0.1
+  },
+  "versions": {
+    "catboost": "1.2.10",
+    "pandas": "3.1.2",
+    "python": "3.13.1"
+  },
+  "created_at": "2026-12-18",
+  "usage": "model = joblib.load('data/dms_model.joblib'); model.predict(df[model.features]) -> руб./год (эндпоинт /calc/dms — по образцу /calc/kasko)"
+}
