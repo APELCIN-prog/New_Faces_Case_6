@@ -150,6 +150,8 @@ $('report').onclick = async () => {
 };
 
 const symbols = {
+  unknown:'M5 12h14',
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.2',
   coverage:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6',
   exclusions:'M12 3 2 21h20z M12 9v5m0 3v.1',
   price:'M8 21V4h6a5 5 0 0 1 0 10H5m0 4h10',
