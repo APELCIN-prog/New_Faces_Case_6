@@ -113,7 +113,7 @@ async function selectReview(id) {
   }
   const panel = id === 'simulate' ? $('simResults') : $($(id).getAttribute('aria-controls'));
   if (panel.childElementCount) {
-    panel.scrollIntoView({block:'center'});
+    $('editor').scrollIntoView({block:'start'});
     return;
   }
   panel.innerHTML = '<div class="reading" role="status"><span class="spinner"></span>Изучаем условия полиса…</div>';
@@ -122,11 +122,11 @@ async function selectReview(id) {
     if (version !== revision) return;
     if (!ok) throw new Error(formatError(data));
     panel.innerHTML = renderReview[id](data);
-    panel.scrollIntoView({block:'center'});
+    $('editor').scrollIntoView({block:'start'});
   } catch (error) {
     if (version !== revision) return;
     panel.innerHTML = '<div class="alert err" role="alert">Не удалось получить результат. <button class="retry">Повторить</button></div>';
-    panel.scrollIntoView({block:'center'});
+    $('editor').scrollIntoView({block:'start'});
     panel.querySelector('button').onclick = () => { panel.replaceChildren(); selectReview(id); };
   }
 }
