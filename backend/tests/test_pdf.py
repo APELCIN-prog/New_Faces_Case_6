@@ -100,7 +100,7 @@ def test_generate_then_audit_cycle():
     """Демо-цикл: генерируем полис с переплатой → PDF читается → вердикт overpaid."""
     r = client.post(
         "/api/v1/policy/generate",
-        json={"car_value": 900_000, "premium": 70_000, "franchise": 20_000},
+        json={"car_value": 900_000, "premium": 95_000, "franchise": 20_000},
     )
     assert r.status_code == 200
     assert r.content.startswith(b"%PDF-")
@@ -108,7 +108,7 @@ def test_generate_then_audit_cycle():
     parsed = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(r.content)).pages)
     cmp = compare_premium(parsed)
     assert cmp["found"] is True
-    assert cmp["premium"] == 70_000
+    assert cmp["premium"] == 95_000
     assert cmp["verdict"] == "overpaid"
 
 
