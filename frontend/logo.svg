@@ -1,10 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <defs>
-    <linearGradient id="sg" x1="10" y1="4" x2="38" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#2FB84F"/>
-      <stop offset="1" stop-color="#178A34"/>
+    <linearGradient id="leaf" x2=".7" y2="1">
+      <stop stop-color="#c3fa4a"/><stop offset=".65" stop-color="#41d952"/><stop offset="1" stop-color="#04aa60"/>
+    </linearGradient>
+    <linearGradient id="fold" x2="1" y2=".5">
+      <stop stop-color="#007c54"/><stop offset=".7" stop-color="#00c174"/><stop offset="1" stop-color="#49e6ac"/>
     </linearGradient>
   </defs>
-  <path d="M24 3.2 40.5 9v13.2c0 10.9-7 19.3-16.5 22.6C14.5 41.5 7.5 33.1 7.5 22.2V9L24 3.2z" fill="url(#sg)"/>
-  <path d="M16.8 23.6l5 5L31.6 17.8" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path fill="url(#leaf)" d="M3 13Q3 7 9 7L31 1Q36 0 36 5V30L9 39Q3 40 3 34Z"/>
+  <path fill="#006644" d="M5 38Q10 34 13 23L36 10V31L11 39Q7 40 5 38"/>
+  <path fill="url(#fold)" d="M4 37Q9 39 13 29L17 19Q18 16 22 15L41 10Q46 9 45 14L40 35Q39 39 35 40L14 46Q10 47 4 37"/>
+  <path stroke="white" stroke-linecap="round" stroke-width="2.8" d="M22 24L36 20M20 31L30 28"/>
 </svg>
