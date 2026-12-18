@@ -33,6 +33,11 @@ VERDICT_LABELS = {
 }
 
 
+def _pdf_text(value) -> str:
+    # шрифты бланка (Arial/Liberation) не содержат глиф ₽ — в PDF он рендерится пустым квадратом
+    return str(value).replace("₽", "руб.")
+
+
 def _label(verdict: str) -> str:
     return VERDICT_LABELS.get(verdict, verdict.upper())
 
@@ -159,19 +164,19 @@ def build_report_pdf(
                     f_style,
                 )
             )
-            story.append(Paragraph(f"   {finding.get('verdict', '')}", bullet))
+            story.append(Paragraph(f"   {_pdf_text(finding.get('verdict', ''))}", bullet))
 
     story.append(Paragraph("ЦЕНА: СПРАВЕДЛИВАЯ ВИЛКА", h2))
     if premium_comparison.get("found"):
         p = premium_comparison
         fair = p["fair_prices"]
         sum_part = f" · Страховая сумма: {p['car_value']:,} ₽" if p.get("car_value") else ""
-        story.append(Paragraph(
-            f"• Премия из полиса: {p['premium']:,} ₽".replace(",", " ") + sum_part.replace(",", " "),
+        story.append(Paragraph(_pdf_text(
+            f"• Премия из полиса: {p['premium']:,} ₽".replace(",", " ") + sum_part.replace(",", " ")),
             body))
-        story.append(Paragraph(
+        story.append(Paragraph(_pdf_text(
             f"• Справедливая вилка КАСКО: {fair['min_price']:,}–{fair['max_price']:,} ₽ "
-            f"(типично {fair['typical_price']:,} ₽), отношение {p['ratio']}".replace(",", " "), body))
+            f"(типично {fair['typical_price']:,} ₽), отношение {p['ratio']}".replace(",", " ")), body))
         story.append(Paragraph(f"• ВЕРДИКТ: {_label(p['verdict'])}",
                                verdict_paid if p["verdict"] == "market" else verdict_bad))
         story.append(Paragraph(p.get("note", ""), small))

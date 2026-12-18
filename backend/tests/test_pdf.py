@@ -149,3 +149,13 @@ def test_policy_report_has_requisites_series_and_period():
 def test_policy_report_short_text_422():
     r = client.post("/api/v1/policy/report", json={"text": "слишком коротко"})
     assert r.status_code == 422
+
+
+def test_policy_report_no_ruble_sign():
+    """₽ нет в глифах шрифтов PDF (пустые квадраты) — в отчёте должно быть «руб.»."""
+    sample = client.get("/api/v1/policy/sample", params={"policy": "strakhgarant"}).json()["text"]
+    r = client.post("/api/v1/policy/report", json={"text": sample})
+    assert r.status_code == 200
+    parsed = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(r.content)).pages)
+    assert "₽" not in parsed
+    assert "руб." in parsed
