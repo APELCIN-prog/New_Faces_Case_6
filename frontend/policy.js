@@ -202,8 +202,8 @@ function renderScore(data) {
     if (key === 'coverage' && rows) detail = '<p>В полисе не нашли покрытие по этим пунктам</p>' + detail;
     if (key === 'price') {
       if (!price?.found) {
-        value = 'Нет данных';
-        detail = '<p>Не удалось определить цену полиса или страховую сумму. Цена не повлияла на оценку.</p>';
+        value = 'Не считается';
+        detail = `<p>${price?.note ? esc(price.note) : 'Не удалось определить цену полиса или страховую сумму.'} Цена не повлияла на оценку.</p>`;
       } else {
         const fair = price.fair_prices;
         const note = price.verdict === 'suspiciously_cheap' ? 'Цена ниже ориентира. Проверьте ограничения.'
