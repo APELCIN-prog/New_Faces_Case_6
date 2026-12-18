@@ -290,6 +290,29 @@ class KaskoCalcResult(BaseModel):
     note: str
 
 
+# ---------- ДМС (Артём: ML-модель, контракт по образцу КАСКО) ----------
+
+
+class DmsCalcRequest(BaseModel):
+    age_years: int = Field(ge=18, le=75, description="Возраст застрахованного, лет")
+    gender: Literal["м", "ж"] = Field(description="Пол")
+    region: Literal["Москва", "Санкт-Петербург", "Екатеринбург", "Другой регион"] = Field(
+        description="Регион обслуживания")
+    program: Literal["базовая", "стандартная", "расширенная", "премиум"] = Field(
+        description="Программа покрытия")
+    chronic_count: int = Field(default=0, ge=0, le=3, description="Число хронических заболеваний")
+    sport: bool = Field(default=False, description="Активный спорт")
+    actual_premium: Optional[int] = Field(default=None, gt=0, le=10_000_000,
+                                           description="Премия из полиса ДМС — для вердикта о переплате")
+
+
+class DmsCalcResult(BaseModel):
+    rates: Optional[KaskoRates] = Field(default=None, description="Всегда None: ДМС считается моделью, не долей от суммы")
+    prices: OsagoPrices
+    verdict: Optional[str] = Field(default=None, description="overpaid | market | suspiciously_cheap (если передана actual_premium)")
+    note: str
+
+
 class GeneratePolicyRequest(BaseModel):
     car_value: int = Field(gt=10_000, le=50_000_000, description="Страховая сумма, ₽")
     premium: int = Field(gt=0, le=10_000_000, description="Страховая премия, ₽ — впишем в реквизиты")

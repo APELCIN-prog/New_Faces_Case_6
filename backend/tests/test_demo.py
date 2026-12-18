@@ -808,16 +808,19 @@ def test_score_osago_policy_uses_osago_etalon():
     assert coverage_cats == ["third_party_liability", "europe_protocol"]
 
 
-def test_score_dms_policy_etalon_not_configured_note():
+def test_score_dms_policy_with_etalon_counts_holes():
+    """Эталон ДМС настроен (base_rules["dms"]) — скоринг вычитает дыры покрытия."""
     text = (
         "Программа добровольного медицинского страхования (ДМС). "
         "Страховая сумма по программе: 500 000 рублей. Период страхования 12 месяцев."
     )
     r = client.post("/api/v1/policy/score", json={"text": text})
     assert r.status_code == 200
-    note = r.json()["breakdown"]["coverage_note"]
-    assert "не задан" in note or "не оценивалась" in note
-    assert [d for d in r.json()["deductions"] if d["source"] == "coverage"] == []
+    body = r.json()
+    note = body["breakdown"]["coverage_note"]
+    assert "Не хватает 8 из 8" in note
+    coverage_deductions = [d for d in body["deductions"] if d["source"] == "coverage"]
+    assert len(coverage_deductions) == 8
 
 
 

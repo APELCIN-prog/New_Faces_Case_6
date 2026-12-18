@@ -63,3 +63,41 @@ def test_prediction_close_to_generator_formula(model):
     for profile, pred in zip(rows, predicted):
         expected = formula_premium(*profile)
         assert abs(pred - expected) / expected < 0.15
+
+
+# ---------- Эндпоинт /calc/dms (интеграция по образцу КАСКО) ----------
+
+
+def _client():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    limiter = getattr(app.state, "limiter", None)
+    if limiter is not None:
+        limiter.reset()
+    return TestClient(app)
+
+
+def test_dms_endpoint_prices_and_verdict():
+    client = _client()
+    r = client.post("/api/v1/calc/dms", json={
+        "age_years": 35, "gender": "ж", "region": "Москва",
+        "program": "стандартная", "chronic_count": 0, "sport": False,
+        "actual_premium": 999_999,
+    })
+    assert r.status_code == 200
+    body = r.json()
+    p = body["prices"]
+    assert p["min_price"] < p["typical_price"] < p["max_price"]
+    assert 20_000 < p["typical_price"] < 500_000
+    assert body["verdict"] == "overpaid"      # премия сильно выше вилки
+    assert body["rates"] is None              # ДМС считается моделью, не долей от суммы
+    assert "ДМС" in body["note"]
+
+
+def test_dms_endpoint_validation():
+    client = _client()
+    bad = {"age_years": 10, "gender": "ж", "region": "Москва", "program": "базовая"}
+    r = client.post("/api/v1/calc/dms", json=bad)
+    assert r.status_code == 422              # возраст вне 18..75
