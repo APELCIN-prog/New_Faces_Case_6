@@ -135,13 +135,13 @@ def test_policy_report_has_requisites_meridian():
 
 
 def test_policy_report_has_requisites_series_and_period():
-    """РВСК: серия ЕЕЕ № 0000000000 и период страхования попадают в шапку."""
+    """РВСК: Полис № 0000000000 и период страхования попадают в шапку."""
     from pathlib import Path
 
     rvsk = Path(__file__).resolve().parents[2] / "data" / "sample_policy_osago_rvsk.txt"
     r = client.post("/api/v1/policy/report", json={"text": rvsk.read_text(encoding="utf-8")})
     parsed = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(r.content)).pages)
-    assert "ЕЕЕ № 0000000000" in parsed
+    assert "№ 0000000000" in parsed
     assert "Степанов Олег Николаевич" in parsed
     assert "12.01.2017" in parsed
 

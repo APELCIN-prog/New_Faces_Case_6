@@ -45,6 +45,11 @@ def _requisites(text: str) -> dict:
     m = _re.search(r"[Сс]ери[яю]\s+([А-ЯЁA-Z]{2,6})\s*№\s*([0-9A-Z\-]{4,20})", text)
     if m:
         req["Полис"] = f"{m.group(1)} № {m.group(2)}"
+    else:
+        # полисы без серии: «Программа X · Полис № N»
+        m = _re.search(r"[Пп]олис\s*№\s*([0-9A-Z\-]{4,20})", text)
+        if m:
+            req["Полис"] = f"№ {m.group(1)}"
 
     m = _re.search(r"[Пп]ериод страхования:?\s*([^\n]{5,80})", text)
     if m:

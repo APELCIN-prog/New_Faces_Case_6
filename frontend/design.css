@@ -138,6 +138,8 @@ aside p{margin:7px 0 17px}
 .sample.bad:before{background:#512c30 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23ffa99e' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 15l4-8h16l4 8v10h-4v-3H8v3H4zM4 15h24M8 18h4m8 0h4'/%3E%3C/svg%3E") center / 28px no-repeat}
 .sample.good:hover{border-color:#73c69b}
 .sample.bad:hover{border-color:#ff8a7a66}
+.sample.mid:before{background:#493b23 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23ffda92' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M16 6l10 18H6z'/%3E%3Cpath d='M16 14v4m0 3v.5'/%3E%3C/svg%3E") center / 28px no-repeat}
+.sample.mid:hover{border-color:#ffda9266}
 .sample:after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 8px 0 auto}
 .sample:hover{background:var(--hover);transform:translateY(-2px);border-color:#73c69b}
 .sample small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:3px}
