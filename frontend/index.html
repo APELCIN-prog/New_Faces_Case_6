@@ -664,6 +664,7 @@ $('osagoCalc').form.onsubmit = async event => {
       <details><summary>Как рассчитана цена</summary>
       <div class="coeffs">${Object.entries(c).filter(([, v]) => v != null).map(([k, v]) => `<span class="coeff">${k} <b>${v}</b></span>`).join('')}</div>
       <div class="breakdown">Тарифы ЦБ № 7204-У с изменениями № 7349-У</div></details>`;
+    $('osagoResult').scrollIntoView({block:'center'});
   } catch {
     $('osagoResult').textContent = 'Не удалось рассчитать стоимость. Попробуйте ещё раз.';
   } finally { setBusy($('osagoCalc'), false, 'Рассчитать ОСАГО'); }
@@ -698,6 +699,7 @@ $('kaskoCalc').form.onsubmit = async event => {
       </div>
       ${verdictLine ? `<div class="breakdown">${verdictLine}</div>` : ''}
       <div class="breakdown">${data.rates ? 'Ориентировочный расчёт по доле от стоимости авто.' : 'Оценка по учебным данным. Цена страховщика может отличаться.'}</div>`;
+    $('kaskoResult').scrollIntoView({block:'center'});
   } catch {
     $('kaskoResult').textContent = 'Не удалось рассчитать стоимость. Попробуйте ещё раз.';
   } finally { setBusy($('kaskoCalc'), false, 'Рассчитать КАСКО'); }
@@ -732,6 +734,7 @@ $('dmsCalc').form.onsubmit = async event => {
       </div>
       ${verdictLine ? `<div class="breakdown">${verdictLine}</div>` : ''}
       <div class="breakdown">Оценка по учебным данным. Цена страховщика может отличаться.</div>`;
+    $('dmsResult').scrollIntoView({block:'center'});
   } catch {
     $('dmsResult').textContent = 'Не удалось рассчитать стоимость. Попробуйте ещё раз.';
   } finally { setBusy($('dmsCalc'), false, 'Рассчитать ДМС'); }
