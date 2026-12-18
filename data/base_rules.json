@@ -17,5 +17,18 @@
       { "category": "third_party_liability", "title": "Ответственность перед третьими лицами (до 400 тыс. ₽ за вред имуществу, до 500 тыс. ₽ за вред здоровью)" },
       { "category": "europe_protocol", "title": "Оформление по европротоколу" }
     ]
+  },
+  "dms": {
+    "description": "Список услуг для сравнения программ ДМС в демо. Не обязательный стандарт.",
+    "standard_coverage": [
+      { "category": "outpatient", "title": "Приём в поликлинике" },
+      { "category": "lab", "title": "Лабораторные анализы" },
+      { "category": "imaging", "title": "МРТ и КТ" },
+      { "category": "ambulance", "title": "Скорая помощь" },
+      { "category": "hospital", "title": "Госпитализация" },
+      { "category": "home_visit", "title": "Врач на дом" },
+      { "category": "dental", "title": "Стоматология" },
+      { "category": "telemedicine", "title": "Телемедицина" }
+    ]
   }
 }

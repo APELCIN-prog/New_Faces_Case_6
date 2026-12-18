@@ -5,7 +5,9 @@ from typing import Dict, Optional, Tuple
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
+from app import dms
 from app.schemas import (
+    DMS_EVENTS,
     AuditResult,
     PolicyAnalysis,
     PolicyCompareRequest,
@@ -33,6 +35,8 @@ ALLOWED_MIME_TYPES = {
 }
 
 SAMPLE_POLICIES = {
+    "pulse": Path(__file__).resolve().parents[3] / "data" / "sample_dms_pulse.txt",
+    "ritm": Path(__file__).resolve().parents[3] / "data" / "sample_dms_ritm.txt",
     "strakhgarant": Path(__file__).resolve().parents[3] / "data" / "sample_policy_full.txt",
     "meridian": Path(__file__).resolve().parents[3] / "data" / "sample_policy_cheap.txt",
 }
@@ -41,7 +45,7 @@ SAMPLE_POLICIES = {
 @router.get("/sample")
 @policy_limiter.limit(POLICY_RATE_LIMIT)
 async def sample_policy(request: Request, policy: str = "strakhgarant"):
-    """Примеры полисов КАСКО: strakhgarant — полный, meridian — «эконом»."""
+    """Учебные полисы КАСКО и ДМС."""
     path = SAMPLE_POLICIES.get(policy)
     if path is None:
         raise HTTPException(
@@ -150,6 +154,8 @@ async def parse_policy(
 
 def _extract_policy_terms(text: str) -> Tuple[Dict, str, str]:
     """Единая точка извлечения покрытий и исключений (LLM с детерминированным фолбэком)."""
+    if _detect_product(text) == "dms":
+        return dms.analyze(text), "rules", ""
     note = ""
     analysis: Optional[Dict] = None
     mode = extraction_mode()
@@ -170,11 +176,11 @@ def _extract_policy_terms(text: str) -> Tuple[Dict, str, str]:
 
 def _detect_product(text: str) -> str:
     """Продукт по упоминанию в тексте: от него зависит эталон базы правил."""
+    if dms.matches(text):
+        return "dms"
     upper = text[:2000].upper()
     if "ОСАГО" in upper:
         return "osago"
-    if "ДМС" in upper:
-        return "dms"
     return "casco"
 
 
@@ -201,6 +207,11 @@ async def simulate_policy(request: Request, payload: SimulateRequest):
         )
     # TODO(@sync: Глеб — уточнить, передавать ли с фронта готовые coverage/exclusions из /analyze, чтобы избежать повторного вызова LLM до кэша P1-4)
     analysis, _, _ = _extract_policy_terms(payload.text)
+    medical = "services" in analysis
+    if payload.event_key and (payload.event_key in DMS_EVENTS) != medical:
+        raise HTTPException(422, "Ситуация не подходит для этого вида страхования.")
+    if medical:
+        return dms.simulate(analysis["services"], payload.question, payload.event_key)
     return simulator.simulate(
         payload.text,
         payload.event_key,
@@ -218,12 +229,13 @@ async def audit_policy(request: Request, payload: PolicyTextRequest):
     result = auditor.audit_policy(
         payload.text,
         product=_detect_product(payload.text),
+        use_rag="services" not in analysis,
         coverage=analysis["coverage"],
         exclusions=analysis["exclusions"],
     )
     if extract_note:
         result["note"] = f"{extract_note}; {result.get('note', '')}".strip("; ")
-    return AuditResult(**result)
+    return AuditResult(**result, services=analysis.get("services"))
 
 
 @router.post("/score", response_model=PolicyScoreResult)
@@ -231,6 +243,8 @@ async def audit_policy(request: Request, payload: PolicyTextRequest):
 async def score_policy_endpoint(request: Request, payload: PolicyTextRequest):
     """Оценка полиса 1–10 детерминированной формулой (покрытие / исключения / цена)."""
     analysis, mode, note = _extract_policy_terms(payload.text)
+    if "services" in analysis:
+        return PolicyScoreResult(**dms.score(analysis["services"]))
     premium_info = calculator.compare_premium(payload.text)
     scored = scorer.score_policy(
         text=payload.text,
@@ -241,6 +255,7 @@ async def score_policy_endpoint(request: Request, payload: PolicyTextRequest):
     )
     return PolicyScoreResult(
         **scored,
+        product=_detect_product(payload.text),
         extraction_mode=mode,
         note=note,
     )
@@ -250,6 +265,15 @@ async def score_policy_endpoint(request: Request, payload: PolicyTextRequest):
 @policy_limiter.limit(POLICY_RATE_LIMIT)
 async def compare_policies(request: Request, payload: PolicyCompareRequest):
     """Сравнение двух полисов по категориям покрытий и исключений."""
+    product = _detect_product(payload.text_a)
+    if product != _detect_product(payload.text_b):
+        raise HTTPException(422, "Выберите полисы одного вида, например две программы ДМС.")
+    if product == "dms":
+        left, right = (dms.analyze(text)["services"] for text in (payload.text_a, payload.text_b))
+        for label, services in (("A", left), ("B", right)):
+            if not any(s["quotes"] for s in services):
+                raise HTTPException(422, f"Полис {label}. {dms.NO_TERMS}")
+        return PolicyCompareResult(**dms.compare(left, right, payload.label_a, payload.label_b))
     analysis_a, mode_a, note_a = _extract_policy_terms(payload.text_a)
     analysis_b, mode_b, note_b = _extract_policy_terms(payload.text_b)
 
@@ -260,6 +284,7 @@ async def compare_policies(request: Request, payload: PolicyCompareRequest):
             notes.append(n)
 
     comparison = comparator.compare_policies(
+        product=product,
         analysis_a=analysis_a,
         analysis_b=analysis_b,
         label_a=payload.label_a,

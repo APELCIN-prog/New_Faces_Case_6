@@ -79,9 +79,9 @@
 
   @keyframes rise { from {opacity:0; transform:translateY(9px)} }
 </style>
-<link rel="stylesheet" href="design.css?v=dark2">
+<link rel="stylesheet" href="design.css?v=dms1">
 
-<link rel="stylesheet" href="policy.css?v=dark2">
+<link rel="stylesheet" href="policy.css?v=dms1">
 </head>
 <body>
 <header>
@@ -126,10 +126,6 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 3-6h12l3 6v8h-3v-2H6v2H3zM3 11h18M6 14h2m8 0h2"/></svg>
         Калькулятор КАСКО
       </a>
-      <a href="#demo">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v5h5M9 14h6m-3-3v6"/></svg>
-        Генератор PDF
-      </a>
     </nav>
   </div>
 </dialog>
@@ -137,6 +133,7 @@
   <h2 id="guideTitle">Как разобрать полис</h2>
   <ol>
     <li>Добавьте PDF с выделяемым текстом, вставьте текст договора или выберите пример.</li>
+    <li>Для ДМС загрузите программу с перечнем медицинских услуг. Вид полиса определится по тексту.</li>
     <li>Нажмите «Разобрать полис», чтобы увидеть оценку. В примерах она открывается сразу.</li>
     <li>В «Условиях» можно прочитать исключения, в «Что если…» — проверить ситуацию, а в «Проверке покрытия» — найти пробелы и сверить источники.</li>
   </ol>
@@ -146,9 +143,9 @@
   <section id="policy">
     <div class="hero">
       <div>
-        <div class="eyebrow"><i></i> ОСАГО &nbsp; / &nbsp; КАСКО</div>
+        <div class="eyebrow"><i></i> ОСАГО &nbsp; / &nbsp; КАСКО &nbsp; / &nbsp; ДМС</div>
         <h1>Страховой полис<br><span>простыми словами</span></h1>
-        <p>Узнайте, что покрывает страховка, когда могут отказать в выплате и за что вы переплачиваете.</p>
+        <p>Узнайте, что входит в страховку, где действуют ограничения и какие условия стоит уточнить.</p>
       </div>
       <img src="policy.svg?v=3" alt="">
     </div>
@@ -171,9 +168,18 @@
       </div>
       <aside class="card">
         <h2>Попробуйте на примере</h2>
-        <p class="muted">Выберите готовый полис для разбора</p>
+        <div class="sample-switch risk-filter" role="group" aria-label="Вид учебного полиса">
+          <button aria-pressed="true" aria-controls="carSamples">КАСКО</button>
+          <button aria-pressed="false" aria-controls="healthSamples">ДМС</button>
+        </div>
+        <div id="carSamples">
         <button class="sample" id="loadSample"><span>СтрахГарант<small>КАСКО · Стандарт</small></span></button>
         <button class="sample" id="loadSampleCheap"><span>Меридиан<small>КАСКО · Эконом</small></span></button>
+        </div>
+        <div id="healthSamples" hidden>
+          <button class="sample" id="loadPulse"><span>Пульс<small>ДМС · Расширенный</small></span></button>
+          <button class="sample" id="loadRitm"><span>Ритм<small>ДМС · Базовый</small></span></button>
+        </div>
       </aside>
     </div>
     <section class="card" id="editor" hidden aria-label="Разбор документа">
@@ -219,7 +225,7 @@
       <img src="compare.svg" alt="">
       <div>
         <h2>Сравнение полисов</h2>
-        <p class="muted">Узнайте, какие риски покрывает каждый полис и где есть исключения.</p>
+        <p class="muted">Загрузите два полиса одного вида или выберите примеры. Для ДМС сравним восемь групп услуг.</p>
       </div>
     </div>
     <div class="card">
@@ -231,8 +237,15 @@
               <option value="" selected disabled>Выбрать пример</option>
               <option value="strakhgarant">СтрахГарант</option>
               <option value="meridian">Меридиан</option>
+              <option value="pulse">Пульс · ДМС</option>
+              <option value="ritm">Ритм · ДМС</option>
             </select>
           </div>
+          <label class="soft attach-file">
+            <input id="fileA" type="file" accept=".pdf,.txt" aria-label="Загрузить полис A">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
+            <span id="fileNameA">Загрузить PDF или TXT</span>
+          </label>
           <textarea id="textA" placeholder="Вставьте текст полиса" rows="5"></textarea>
         </div>
         <div class="document">
@@ -242,13 +255,21 @@
               <option value="" selected disabled>Выбрать пример</option>
               <option value="strakhgarant">СтрахГарант</option>
               <option value="meridian">Меридиан</option>
+              <option value="pulse">Пульс · ДМС</option>
+              <option value="ritm">Ритм · ДМС</option>
             </select>
           </div>
+          <label class="soft attach-file">
+            <input id="fileB" type="file" accept=".pdf,.txt" aria-label="Загрузить полис B">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
+            <span id="fileNameB">Загрузить PDF или TXT</span>
+          </label>
           <textarea id="textB" placeholder="Вставьте текст полиса" rows="5"></textarea>
         </div>
       </div>
       <div class="compare-actions">
         <button class="btn" id="compareBtn">Сравнить полисы</button>
+        <button class="soft" id="compareDms">Сравнить примеры ДМС</button>
         <span id="compareStatus" class="muted" role="status"></span>
       </div>
     </div>
@@ -347,40 +368,6 @@
     </form>
   </section>
 
-  <section id="demo" class="pricing" hidden>
-    <div class="step-head">
-      <svg aria-hidden="true" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M32 4H10v42h32V14L32 4v11h10M17 22h17M17 29h10M17 36h6"/></svg>
-      <div>
-        <h2>Создать учебный полис</h2>
-        <p class="muted">Задайте условия и скачайте полис КАСКО. Его можно загрузить в «Разбор полиса» и проверить покрытие.</p>
-      </div>
-    </div>
-    <form class="card">
-      <div class="fields">
-        <div>
-          <label for="gValue">Страховая сумма</label>
-          <div class="measured"><input id="gValue" class="money" inputmode="numeric" aria-describedby="gValueUnit" value="900 000" required><span id="gValueUnit">₽</span></div>
-        </div>
-        <div>
-          <label for="gPremium">Цена полиса</label>
-          <div class="measured"><input id="gPremium" class="money" inputmode="numeric" aria-describedby="gPremiumUnit" value="70 000" required><span id="gPremiumUnit">₽</span></div>
-        </div>
-        <div>
-          <label for="gFranchise">Франшиза</label>
-          <div class="measured"><input id="gFranchise" class="money" inputmode="numeric" aria-describedby="gFranchiseUnit franchiseHint" value="20 000" required><span id="gFranchiseUnit">₽</span></div>
-        </div>
-      </div>
-      <div class="form-actions">
-        <span class="demo-note" id="franchiseHint">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.15"/></svg>
-          Франшиза — часть ущерба, которую вы оплачиваете сами.
-        </span>
-        <button class="btn" id="generate" type="submit">Скачать PDF</button>
-      </div>
-      <div id="generateStatus" class="output" role="status"></div>
-    </form>
-  </section>
-
 </main>
 
 <footer>
@@ -463,29 +450,76 @@ function clearComparison() {
   $('compareStatus').textContent = '';
   fitEditors();
 }
+async function readPolicyFile(file) {
+  const form = new FormData();
+  form.append('file', file);
+  const r = await fetch('/api/v1/policy/parse', {method:'POST', body:form});
+  const data = await r.json();
+  if (!r.ok) throw new Error(formatError(data));
+  return data.text;
+}
+function lockComparison(busy) {
+  for (const letter of ['A','B']) {
+    $('example'+letter).disabled = $('file'+letter).disabled = $('text'+letter).readOnly = busy;
+  }
+  $('compareBtn').disabled = $('compareDms').disabled = busy;
+}
+const filePrompt = 'Загрузить PDF или TXT';
 for (const letter of ['A', 'B']) {
   const select = $('example' + letter);
   const field = $('text' + letter);
+  const input = $('file' + letter);
+  const name = $('fileName' + letter);
   field.oninput = () => {
     select.value = '';
+    name.textContent = filePrompt;
     clearComparison();
   };
-  select.onchange = async () => {
-    select.disabled = field.readOnly = true;
-    $('compareBtn').disabled = true;
+  async function loadSide(file) {
+    lockComparison(true);
+    clearComparison();
+    $('compareStatus').textContent = 'Читаем полис ' + letter + '…';
     try {
-      field.value = await getSample(select.value);
+      field.value = await (file ? readPolicyFile(file) : getSample(select.value));
+      if (file) select.value = '';
+      name.textContent = file ? file.name : filePrompt;
       clearComparison();
       field.scrollTop = 0;
-    } catch {
+    } catch (error) {
       select.value = '';
-      $('compareStatus').textContent = 'Не удалось загрузить пример. Попробуйте ещё раз.';
+      $('compareStatus').textContent = error.message;
     } finally {
-      select.disabled = field.readOnly = false;
-      $('compareBtn').disabled = pair.some(input => input.readOnly);
+      lockComparison(false);
     }
+  }
+  select.onchange = () => loadSide();
+  input.onchange = () => {
+    const file = input.files[0];
+    input.value = '';
+    if (file) loadSide(file);
   };
 }
+$('compareDms').onclick = async () => {
+  if (['A','B'].some(letter => !$('example'+letter).value && $('text'+letter).value.trim())
+      && !confirm('Заменить введённые полисы учебными примерами ДМС?')) return;
+  lockComparison(true);
+  clearComparison();
+  try {
+    const ids = ['pulse', 'ritm'];
+    const texts = await Promise.all(ids.map(getSample));
+    ['A','B'].forEach((letter,i) => {
+      $('example'+letter).value = ids[i];
+      $('fileName'+letter).textContent = filePrompt;
+      pair[i].value = texts[i];
+      pair[i].scrollTop = 0;
+    });
+    fitEditors();
+  } catch (error) {
+    $('compareStatus').textContent = error.message;
+    return;
+  } finally { lockComparison(false); }
+  $('compareBtn').click();
+};
 
 // Сравнение использует ранги сервера. Отсутствие пункта не означает покрытие.
 function renderComparison(categories) {
@@ -494,20 +528,31 @@ function renderComparison(categories) {
     const select = $('example' + letter);
     return select.value ? select.selectedOptions[0].textContent : 'Полис ' + letter;
   });
-  const different = categories.filter(c => c.winner !== 'equal').length;
+  const medical = !!categories[0]?.service_a;
+  const differs = c => medical ? c.differs : c.winner !== 'equal';
+  const different = categories.filter(differs).length;
   const same = categories.length - different;
   // Отсутствие пункта не даёт полису дополнительного покрытия.
   const [a,b] = ['a','b'].map(side =>
     categories.filter(c => c['policy_' + side + '_status'] === 'covered').length
   );
-  const title = !different ? 'Различий по проверенным пунктам нет'
+  const title = medical ? 'Покрытие по ДМС' : !different ? 'Различий по проверенным пунктам нет'
     : a === b ? 'Число покрытых рисков совпадает'
     : `<em>${esc(names[a > b ? 0 : 1])}</em> покрывает больше рисков`;
-  const note = !different ? 'Покрытие и число исключений совпадают.'
+  const note = medical ? esc(names[0]) + ' — ' + a + ' из 8 · ' + esc(names[1]) + ' — ' + b + ' из 8'
+    : !different ? 'Покрытие и число исключений совпадают.'
     : `Условия различаются по ${different} ${new Intl.PluralRules('ru').select(different) === 'one' ? 'пункту' : 'пунктам'} из ${categories.length}.`;
   const label = (i) => `<span class="policy-label"><b>${i ? 'B' : 'A'}</b>${esc(names[i])}</span>`;
   function riskRow(c) {
     const sides = ['a','b'].map((side,i) => {
+      if (medical) {
+        const service = c['service_' + side];
+        const {kind, title, detail} = medicalStatus(service);
+        return {
+          status: '<span class="risk-state ' + kind + '">' + label(i) + '<span>' + icon(kind) + title + '</span></span>',
+          detail: '<div>' + label(i) + detail + '</div>'
+        };
+      }
       const state = c['policy_' + side + '_status'];
       const exclusions = c['policy_' + side + '_exclusions'] || [];
       const covered = state === 'covered', excluded = state === 'excluded';
@@ -523,7 +568,7 @@ function renderComparison(categories) {
     });
     const title = c.category === 'assistance' ? 'Помощь на дороге'
       : c.category === 'glass' ? 'Стёкла, фары и зеркала' : c.title;
-    return `<details class="risk" ${c.winner === 'equal' ? 'data-same' : ''}>
+    return `<details class="risk" ${!differs(c) ? 'data-same' : ''}>
       <summary><span class="risk-title">${esc(title)}</span>${sides.map(s => s.status).join('')}</summary>
       <div class="risk-info">${sides.map(s => s.detail).join('')}</div>
     </details>`;
@@ -539,7 +584,7 @@ function renderComparison(categories) {
       <div class="risk-head"><span>Условия полиса</span>${label(0)}${label(1)}</div>
       ${categories.map(riskRow).join('')}
     </div>
-    <p class="comparison-hint">${icon('info')}Сравниваем условия без учёта цены. Если риск не указан, уточните покрытие у страховщика.</p>`;
+    <p class="comparison-hint">${icon('info')}${medical ? 'Отмечаем разные статусы услуг и формулировки ограничений. Раскройте строку, чтобы сверить условия. Цены и размеры лимитов не оцениваем.' : 'Сравниваем условия без учёта цены. Если риск не указан, уточните покрытие у страховщика.'}</p>`;
   const buttons = results.querySelectorAll('.risk-filter button');
   function filter(selected) {
     buttons.forEach(btn => btn.setAttribute('aria-pressed',btn === selected));
@@ -559,7 +604,7 @@ $('compareBtn').onclick = async () => {
     return;
   }
   setBusy($('compareBtn'), true, 'Сравниваем…');
-  $('exampleA').disabled = $('exampleB').disabled = true;
+  lockComparison(true);
   try {
     const {ok, data} = await postJSON('/api/v1/policy/compare', {text_a, text_b, label_a: 'Полис A', label_b: 'Полис B'});
     if (text_a !== pair[0].value || text_b !== pair[1].value) return;
@@ -570,16 +615,16 @@ $('compareBtn').onclick = async () => {
     $('compareStatus').textContent = 'Не удалось сравнить полисы. Повторите попытку.';
   } finally {
     setBusy($('compareBtn'), false, 'Сравнить полисы');
-    $('exampleA').disabled = $('exampleB').disabled = false;
+    lockComparison(false);
   }
 };
 
 // В полях суммы разделены пробелами, в API отправляем целые рубли.
 const moneyValue = input => Number(input.value.replace(/\s/g, ''));
 const limits = {
-  kValue: [10001, 50000000], gValue: [10001, 50000000],
-  kFranchise: [0, 5000000], gFranchise: [0, 5000000],
-  kPremium: [1, Number.MAX_SAFE_INTEGER], gPremium: [1, 10000000],
+  kValue: [10001, 50000000],
+  kFranchise: [0, 5000000],
+  kPremium: [1, Number.MAX_SAFE_INTEGER],
 };
 for (const input of document.querySelectorAll('.money')) {
   const [min, max] = limits[input.id];
@@ -683,34 +728,6 @@ $('kaskoCalc').form.onsubmit = async event => {
   } finally { setBusy($('kaskoCalc'), false, 'Рассчитать КАСКО'); }
 };
 
-// --- Генератор демо-полиса ---
-$('generate').form.onsubmit = async event => {
-  event.preventDefault();
-  const body = {
-    car_value: moneyValue($('gValue')),
-    premium: moneyValue($('gPremium')),
-    franchise: moneyValue($('gFranchise')),
-  };
-  setBusy($('generate'), true, 'Готовим PDF…');
-  try {
-    const r = await fetch('/api/v1/policy/generate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-    if (!r.ok) {
-      const j = await r.json().catch(() => null);
-      $('generateStatus').textContent = formatError(j);
-      return;
-    }
-    const blob = await r.blob();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'policy_meridian_demo.pdf';
-    a.click();
-    URL.revokeObjectURL(a.href);
-    $('generateStatus').innerHTML = 'PDF готов. <a href="#policy">Перейти к разбору полиса</a>';
-  } catch {
-    $('generateStatus').textContent = 'Не удалось создать PDF. Попробуйте ещё раз.';
-  } finally { setBusy($('generate'), false, 'Скачать PDF'); }
-};
-
 const drawer = $('drawer');
 const menuButton = $('menuButton');
 menuButton.onclick = () => {
@@ -739,6 +756,6 @@ window.addEventListener('hashchange', openPage);
 openPage();
 
 </script>
-<script src="policy.js?v=dark1"></script>
+<script src="policy.js?v=dms1"></script>
 </body>
 </html>

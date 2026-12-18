@@ -8,6 +8,7 @@ function clearReview() {
   revision++;
   $('review').hidden = $('report').hidden = true;
   $('question').value = '';
+  $('question').placeholder = 'Опишите ситуацию…';
   for (const id of ['analysisResults','scoreResults','simResults','qaResult','auditResults','analyzeStatus']) {
     $(id).replaceChildren();
   }
@@ -72,18 +73,20 @@ async function loadDocument(title, read, sample = false) {
 
 $('loadSample').onclick = () => loadDocument('СтрахГарант · КАСКО Стандарт', () => getSample('strakhgarant'), true);
 $('loadSampleCheap').onclick = () => loadDocument('Меридиан · КАСКО Эконом', () => getSample('meridian'), true);
+$('loadPulse').onclick = () => loadDocument('Пульс · ДМС Расширенный', () => getSample('pulse'), true);
+$('loadRitm').onclick = () => loadDocument('Ритм · ДМС Базовый', () => getSample('ritm'), true);
+const switches = document.querySelectorAll('.sample-switch button');
+for (const button of switches) button.onclick = () => {
+  for (const option of switches) {
+    option.setAttribute('aria-pressed', String(option === button));
+    $(option.getAttribute('aria-controls')).hidden = option !== button;
+  }
+};
 $('file').onchange = () => {
   const file = $('file').files[0];
   if (!file) return;
   $('file').value = '';
-  loadDocument(file.name, async () => {
-    const form = new FormData();
-    form.append('file', file);
-    const r = await fetch('/api/v1/policy/parse', {method:'POST', body:form});
-    const data = await r.json();
-    if (!r.ok) throw new Error(formatError(data));
-    return data.text;
-  });
+  loadDocument(file.name, () => readPolicyFile(file));
 };
 
 function startReview() {
@@ -150,6 +153,7 @@ $('report').onclick = async () => {
 };
 
 const symbols = {
+  medical:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
   unknown:'M5 12h14',
   info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.2',
   coverage:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6',
@@ -166,7 +170,7 @@ const symbols = {
 function icon(name) {
   return `<svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="${symbols[name] || symbols.rule}"/></svg>`;
 }
-function status(kind, label) {
+function outcomeBadge(kind, label) {
   const tone = ['paid','denied'].includes(kind) ? kind : 'hole';
   return `<span class="outcome ${tone}">${icon(tone)}${esc(label)}</span>`;
 }
@@ -183,13 +187,18 @@ function reasonText(reason) {
 
 function renderScore(data) {
   const {score,max_score:max,level,breakdown,deductions,premium_comparison:price} = data;
+  const medical = data.product === 'dms';
+  if (medical && score == null) return '<h3>Для оценки ДМС нужны условия</h3><p>' + esc(data.note) + '</p>';
   const tone = ['good','warning','bad'].includes(level) ? level : 'warning';
   const titles = {good:'Высокая оценка',warning:'Есть риски',bad:'Низкая оценка'};
-  const topics = [
+  const topics = (medical ? [
+    ['coverage','Не подтверждено','В программе не все услуги описаны однозначно. Уточните их у страховщика.'],
+    ['exclusions','Исключения','Некоторые услуги исключены из программы. Подробности есть в «Условиях».']
+  ] : [
     ['coverage','Покрытие','На оценку больше всего повлияли пробелы в покрытии.'],
     ['exclusions','Исключения','Обратите внимание на условия, при которых могут отказать в выплате.'],
     ['price','Цена полиса','Сравните цену договора с расчётным диапазоном.']
-  ].map(([key,name,tip]) => ({
+  ]).map(([key,name,tip]) => ({
     key,name,tip,loss:breakdown[key+'_penalty'],items:deductions.filter(d => d.source === key)
   })).sort((a,b) => b.loss - a.loss);
   const tip = topics[0].loss ? topics[0].tip : 'По проверенным условиям баллы не снижены.';
@@ -197,7 +206,7 @@ function renderScore(data) {
     const rows = items.map(d => `<li><span>${esc(reasonText(d.reason))}</span><b>−${Math.abs(d.points)}</b></li>`).join('');
     let detail = rows ? `<ul>${rows}</ul>` : '<p>По этому разделу баллы не снижены.</p>';
     let value = loss ? '−' + loss : 'Без вычета';
-    if (key === 'coverage' && rows) detail = '<p>В полисе не нашли покрытие по этим пунктам</p>' + detail;
+    if (!medical && key === 'coverage' && rows) detail = '<p>В полисе не нашли покрытие по этим пунктам</p>' + detail;
     if (key === 'price') {
       if (!price?.found) {
         value = 'Нет данных';
@@ -221,11 +230,11 @@ function renderScore(data) {
         </svg>
         <div><strong>${score}</strong><span>из ${max}</span></div>
       </div>
-      <h3>${titles[tone]}</h3><p>${tip}</p>
+      <h3>${medical ? 'Полнота ДМС' : titles[tone]}</h3><p>${tip}</p>
       <button class="try-event">Проверить 5 ситуаций <span aria-hidden="true">→</span></button>
     </div>
     <div class="factors"><h3>Из чего сложилась оценка</h3>
-      <p>Начальная оценка — ${max} баллов. Минимальная — 1.</p>${groups}
+      <p>${medical ? 'Проверяем 8 групп услуг. Если покрытие исключено или не подтверждено, вычитаем из 10 баллов 2 за амбулаторную помощь и по 1 за остальные группы. Цены и лимиты не оцениваем.' : 'Начальная оценка — 10 баллов. Минимальная — 1.'}</p>${groups}
     </div>
   </div>`;
 }
@@ -272,7 +281,42 @@ function exclusionTopic(item) {
   if (!match) return 'Ограничение № ' + item.id;
   return match[0].charAt(0).toUpperCase() + match[0].slice(1);
 }
+function medicalStatus(service) {
+  const covered = service.status === 'covered';
+  const excluded = service.status === 'excluded';
+  const kind = covered ? 'paid' : excluded ? 'denied' : 'unknown';
+  const title = covered ? (service.limited ? 'С условиями' : 'Включено') :
+    excluded ? 'Исключено' : service.status === 'conditional' ? 'Уточнить' : 'Не указано';
+  const summary = covered ? (service.limited ? 'Проверьте ограничения перед записью.' : 'Услуга входит в программу.') :
+    excluded ? 'В программе есть исключение для этой услуги.' :
+    service.status === 'conditional' ? 'Условия неоднозначны. Уточните у страховщика, входит ли ваша процедура в программу.' :
+    'Не нашли однозначного ответа в тексте. Запросите условия у страховщика.';
+  const detail = '<p>' + summary + '</p>' + service.quotes.map(q => '<blockquote>' + esc(q) + '</blockquote>').join('');
+  return {kind, title, detail};
+}
+
+function medicalReader(services, audit = false) {
+  const prompts = {
+    outpatient:'Какие клиники и специалисты доступны по программе?',
+    lab:'Нужно ли направление и где можно сдать анализы?',
+    imaging:'Нужно ли отдельно согласовать МРТ или КТ?',
+    ambulance:'В каких районах доступна скорая помощь?',
+    hospital:'Входит ли плановая госпитализация или только экстренная?',
+    home_visit:'По каким адресам можно вызвать врача?',
+    dental:'Какие процедуры входят в лимит и сколько осталось до конца года?',
+    telemedicine:'Есть ли ограничения на число онлайн-консультаций?'
+  };
+  const rows = services.filter(s => !audit || s.status !== 'covered' || s.limited);
+  if (!rows.length) return '<h3>Все восемь групп услуг указаны в программе</h3><p>Перед записью уточните доступные клиники и лимиты.</p>';
+  const entries = rows.map(s => {
+    const {kind, title, detail} = medicalStatus(s);
+    return {icon:'medical', name:s.title, label:outcomeBadge(kind,title), body:detail +
+      (audit ? '<div class="prompt-card"><strong>Что спросить у страховщика</strong>' + prompts[s.category] + '</div>' : '')};
+  });
+  return reader(audit ? 'Что стоит уточнить' : 'Услуги по ДМС', entries, audit ? 'check' : 'service');
+}
 function renderTerms(data) {
+  if (data.services) return medicalReader(data.services);
   const covered = data.coverage.map(c => `<span>${icon('paid')}${esc(c.title)}</span>`).join('');
   const entries = data.exclusions.map(e => ({
     icon:'exclusions',name:exclusionTopic(e),
@@ -284,14 +328,17 @@ function renderTerms(data) {
     ${terms || '<p>В тексте не удалось найти исключения.</p>'}`;
 }
 
-function eventLabel(verdict) {
-  return status(verdict, verdict === 'paid' ? 'Выплата' : verdict === 'denied' ? 'Отказ' : 'Неясно');
+function eventLabel(verdict, medical = false) {
+  if (medical) return outcomeBadge(verdict, verdict === 'paid' ? 'Включено' : verdict === 'denied' ? 'Исключено' : 'Уточнить');
+  return outcomeBadge(verdict, verdict === 'paid' ? 'Выплата' : verdict === 'denied' ? 'Отказ' : 'Неясно');
 }
 function eventExplanation(event) {
   const reason = event.reason.includes('«дыра»') ? 'Договор не даёт однозначного ответа. Уточните этот случай у страховщика.' : event.reason;
   return `<p>${esc(reason)}</p>${event.quote ? `<blockquote>${esc(event.quote)}</blockquote>` : ''}`;
 }
 function renderEvents(events) {
+  const medical = events[0]?.product === 'dms';
+  $('question').placeholder = medical ? 'Например, входит ли стоматология?' : 'Например, оплатят ли замену стекла?';
   const names = {crash_at_fault:'ДТП по вашей вине',theft:'Угон автомобиля',nature:'Град или наводнение',
     drunk_crash:'ДТП в состоянии опьянения',glass_no_crash:'Стекло или фара без ДТП'};
   const questions = {
@@ -302,11 +349,11 @@ function renderEvents(events) {
     glass_no_crash:'Можно ли заменить стекло без справки о ДТП и сколько раз за год?'
   };
   const entries = events.map(e => ({
-    name:names[e.event_key] || e.title,icon:e.event_key,label:eventLabel(e.verdict),
+    name:names[e.event_key] || e.title,icon:medical ? 'medical' : e.event_key,label:eventLabel(e.verdict, medical),
     body:eventExplanation(e) + (questions[e.event_key] ?
       `<div class="prompt-card"><strong>Что спросить у страховщика</strong>${esc(questions[e.event_key])}</div>` : '')
   }));
-  return reader('Что произойдёт при ДТП и других событиях',entries,'event') || '<p>События не найдены.</p>';
+  return reader(medical ? 'Обращение за медицинской помощью' : 'Что произойдёт при ДТП и других событиях',entries,'event') || '<p>События не найдены.</p>';
 }
 $('askForm').onsubmit = async event => {
   event.preventDefault();
@@ -318,20 +365,21 @@ $('askForm').onsubmit = async event => {
     const {ok,data} = await postJSON('/api/v1/policy/simulate', {text:$('policyText').value,question});
     if (version !== revision) return;
     if (!ok || !data[0]) throw new Error();
-    $('qaResult').innerHTML = `<article>${eventLabel(data[0].verdict)}<h3>${esc(question)}</h3>${eventExplanation(data[0])}</article>`;
+    $('qaResult').innerHTML = `<article>${eventLabel(data[0].verdict, data[0].product === 'dms')}<h3>${esc(question)}</h3>${eventExplanation(data[0])}</article>`;
   } catch {
     if (version === revision) $('qaResult').textContent = 'Не удалось получить ответ. Попробуйте ещё раз.';
   } finally {setBusy($('ask'),false,'Спросить');}
 };
 
 function renderAudit(data) {
+  if (data.services) return medicalReader(data.services, true);
   const missing = data.missing_coverage;
   const entries = [];
   const summary = data.rag_findings.find(f => f.topic === 'Полнота набора рисков' && f.status === 'hole');
   const list = '<ul>' + missing.map(item => '<li>' + esc(item.title) + '</li>').join('') + '</ul>';
   if (missing.length && !summary) {
     entries.push({
-      icon:'coverage',name:'Покрытие рисков',label:status('hole','Уточнить'),
+      icon:'coverage',name:'Покрытие рисков',label:outcomeBadge('hole','Уточнить'),
       body:`<p>В тексте не нашли следующие пункты. Уточните, входят ли они в полис.</p>
         ${list}`
     });
@@ -342,8 +390,8 @@ function renderAudit(data) {
       .replace(' («дыра» покрытия)','').replaceAll('в корпусе','в правилах')
       .replaceAll('ориентир корпуса','ориентир в правилах').replaceAll('по практике корпуса','по этим правилам');
     const source = [finding.source,finding.section].filter(Boolean).join(' · ');
-    const label = finding.status === 'aligned' ? status('paid','Совпадает')
-      : finding.status === 'conflict' ? status('denied','Строже') : status('hole','Уточнить');
+    const label = finding.status === 'aligned' ? outcomeBadge('paid','Совпадает')
+      : finding.status === 'conflict' ? outcomeBadge('denied','Строже') : outcomeBadge('hole','Уточнить');
     entries.push({
       name:finding.topic,icon:'rule',label,
       body:`<p>${esc(explanation)}</p>${finding === summary ? list : ''}
