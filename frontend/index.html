@@ -43,20 +43,14 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
 
-  textarea { width: 100%; min-height: 150px; border: 1px solid var(--line-strong); border-radius: 10px; padding: 14px; font: inherit; resize: none; background: #F8F9FA; transition: border-color .3s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease); }
+  textarea { width: 100%; min-height: 150px; border: 1px solid var(--line-strong); border-radius: 10px; padding: 14px; font: inherit; resize: none; background: var(--surface); transition: border-color .3s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease); }
   textarea:focus { outline: none; border-color: var(--green); background: #fff; box-shadow: 0 0 0 3px rgba(33,160,56,.14); }
-  input, select { border: 1px solid var(--line-strong); border-radius: 9px; padding: 11px 12px; font: inherit; width: 100%; background: #F8F9FA; transition: border-color .3s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease); }
+  input, select { border: 1px solid var(--line-strong); border-radius: 9px; padding: 11px 12px; font: inherit; width: 100%; background: var(--surface); transition: border-color .3s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease); }
   input:focus, select:focus { outline: none; border-color: var(--green); background: #fff; box-shadow: 0 0 0 3px rgba(33,160,56,.14); }
   input[type="checkbox"] { width: auto; accent-color: var(--green); }
   label { font-family: var(--mono); font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; display: block; margin-bottom: 6px; }
 
-  /* ---------- бейджи вердиктов ---------- */
-  .badge { display: inline-block; font: 500 13px/1.4 var(--body); padding: 4px 10px; border-radius: 18px; vertical-align: 1px; }
-  .badge.paid, .badge.aligned, .badge.covered { background: var(--green-soft); color: var(--green-dark); }
-  .badge.denied, .badge.conflict, .badge.excluded { background: var(--danger-soft); color: var(--danger); }
-  .badge.hole, .badge.missing { background: var(--violet-soft); color: var(--violet); }
-
-  .item { border: 1px solid var(--line); border-radius: 11px; padding: 14px 16px; font-size: 14px; background: #F8F9FA; transition: border-color .3s var(--ease); }
+  .item { border: 1px solid var(--line); border-radius: 11px; padding: 14px 16px; font-size: 14px; background: var(--surface); transition: border-color .3s var(--ease); }
   .item:hover { border-color: var(--line-strong); }
   .result { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin-top: 16px; }
   .breakdown { margin-top: 8px; font-size: 13px; color: var(--muted); }
@@ -73,14 +67,8 @@
   .price-chip b { display: block; font-family: var(--mono); font-weight: 600; font-size: 16px; letter-spacing: -.01em; }
   .price-chip span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 
-  table.cmp { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
-  table.cmp th, table.cmp td { padding: 11px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  table.cmp th { font-family: var(--mono); font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
-  table.cmp tr:hover td { background: #F7F8F9; }
-  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  .chip { background: var(--amber-soft); color: var(--amber); border-radius: 6px; padding: 5px 12px; font-family: var(--mono); font-size: 12px; }
   .coeffs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  .coeff { background: #F4F6F5; border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; font-family: var(--mono); font-size: 12.5px; }
+  .coeff { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; font-family: var(--mono); font-size: 12.5px; }
   .coeff b { color: var(--green-dark); font-weight: 600; }
 
   /* ---------- футер ---------- */
@@ -91,9 +79,9 @@
 
   @keyframes rise { from {opacity:0; transform:translateY(9px)} }
 </style>
-<link rel="stylesheet" href="design.css?v=review1">
+<link rel="stylesheet" href="design.css?v=dark2">
 
-<link rel="stylesheet" href="policy.css?v=3">
+<link rel="stylesheet" href="policy.css?v=dark2">
 </head>
 <body>
 <header>
@@ -175,7 +163,7 @@
         </label>
         <div class="upload-foot">
           <button id="paste" class="soft" aria-controls="editor">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="3"/><rect x="9" y="2" width="6" height="5" rx="1" fill="#ecfff6"/><path d="M9 12h6m-6 4h4"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="3"/><rect x="9" y="2" width="6" height="5" rx="1" fill="#0a4839"/><path d="M9 12h6m-6 4h4"/></svg>
             Вставить текст
           </button>
           <div class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Файл не сохраняется на сервере</div>
@@ -263,8 +251,8 @@
         <button class="btn" id="compareBtn">Сравнить полисы</button>
         <span id="compareStatus" class="muted" role="status"></span>
       </div>
-      <div id="compareResults"></div>
     </div>
+    <div id="compareResults" class="card" role="region" aria-label="Результаты сравнения" tabindex="-1"></div>
   </section>
 
   <section id="osago" class="pricing" hidden>
@@ -499,7 +487,70 @@ for (const letter of ['A', 'B']) {
   };
 }
 
-// --- Сравнение ---
+// Сравнение использует ранги сервера. Отсутствие пункта не означает покрытие.
+function renderComparison(categories) {
+  const results = $('compareResults');
+  const names = ['A','B'].map(letter => {
+    const select = $('example' + letter);
+    return select.value ? select.selectedOptions[0].textContent : 'Полис ' + letter;
+  });
+  const different = categories.filter(c => c.winner !== 'equal').length;
+  const same = categories.length - different;
+  // Отсутствие пункта не даёт полису дополнительного покрытия.
+  const [a,b] = ['a','b'].map(side =>
+    categories.filter(c => c['policy_' + side + '_status'] === 'covered').length
+  );
+  const title = !different ? 'Различий по проверенным пунктам нет'
+    : a === b ? 'Число покрытых рисков совпадает'
+    : `<em>${esc(names[a > b ? 0 : 1])}</em> покрывает больше рисков`;
+  const note = !different ? 'Покрытие и число исключений совпадают.'
+    : `Условия различаются по ${different} ${new Intl.PluralRules('ru').select(different) === 'one' ? 'пункту' : 'пунктам'} из ${categories.length}.`;
+  const label = (i) => `<span class="policy-label"><b>${i ? 'B' : 'A'}</b>${esc(names[i])}</span>`;
+  function riskRow(c) {
+    const sides = ['a','b'].map((side,i) => {
+      const state = c['policy_' + side + '_status'];
+      const exclusions = c['policy_' + side + '_exclusions'] || [];
+      const covered = state === 'covered', excluded = state === 'excluded';
+      const text = covered ? 'Покрыто' : excluded ? 'Исключено' : 'Не указано';
+      const kind = covered ? 'paid' : excluded ? 'denied' : 'unknown';
+      const count = exclusions.length && (covered || (c.winner !== 'equal' && c.policy_a_status === c.policy_b_status))
+        ? `<small>Исключений —&nbsp;${exclusions.length}</small>` : '';
+      const status = `<span class="risk-state ${kind}">${label(i)}<span>${icon(kind)}${text}</span>${count}</span>`;
+      const explanation = covered ? 'Риск входит в покрытие.' : excluded ? 'В полисе есть прямое исключение.'
+        : 'Условие не найдено. Уточните у страховщика, действует ли покрытие.';
+      const quotes = exclusions.map(x => `<blockquote>${esc(x.original)}</blockquote>`).join('');
+      return {status, detail:`<div>${label(i)}<p>${explanation}</p>${quotes}</div>`};
+    });
+    const title = c.category === 'assistance' ? 'Помощь на дороге'
+      : c.category === 'glass' ? 'Стёкла, фары и зеркала' : c.title;
+    return `<details class="risk" ${c.winner === 'equal' ? 'data-same' : ''}>
+      <summary><span class="risk-title">${esc(title)}</span>${sides.map(s => s.status).join('')}</summary>
+      <div class="risk-info">${sides.map(s => s.detail).join('')}</div>
+    </details>`;
+  }
+  results.innerHTML = `<div class="comparison-head">
+      <div><h3>${title}</h3><p class="muted">${note}</p></div>
+      ${same && different ? `<div class="risk-filter" role="group" aria-label="Показать условия">
+        <button aria-pressed="true" data-filter="different">Различия <span>${different}</span></button>
+        <button aria-pressed="false" data-filter="all">Все <span>${categories.length}</span></button>
+      </div>` : ''}
+    </div>
+    <div class="risk-table">
+      <div class="risk-head"><span>Условия полиса</span>${label(0)}${label(1)}</div>
+      ${categories.map(riskRow).join('')}
+    </div>
+    <p class="comparison-hint">${icon('info')}Сравниваем условия без учёта цены. Если риск не указан, уточните покрытие у страховщика.</p>`;
+  const buttons = results.querySelectorAll('.risk-filter button');
+  function filter(selected) {
+    buttons.forEach(btn => btn.setAttribute('aria-pressed',btn === selected));
+    results.querySelectorAll('[data-same]').forEach(row => row.hidden = selected.dataset.filter === 'different');
+  }
+  buttons.forEach(btn => btn.onclick = () => filter(btn));
+  if (buttons.length) filter(buttons[0]);
+  results.focus({preventScroll:true});
+  results.scrollIntoView({block:'start'});
+}
+
 $('compareBtn').onclick = async () => {
   const text_a = $('textA').value, text_b = $('textB').value;
   if (text_a.trim().length < 20 || text_b.trim().length < 20) {
@@ -513,18 +564,8 @@ $('compareBtn').onclick = async () => {
     const {ok, data} = await postJSON('/api/v1/policy/compare', {text_a, text_b, label_a: 'Полис A', label_b: 'Полис B'});
     if (text_a !== pair[0].value || text_b !== pair[1].value) return;
     if (!ok) { $('compareResults').innerHTML = `<div class="item" style="color:var(--danger)">${esc(formatError(data))}</div>`; return; }
-    const st = s => s === 'covered' ? '<span class="badge covered">покрыто</span>' : s === 'excluded' ? '<span class="badge excluded">исключено</span>' : '<span class="badge missing">нет пункта</span>';
-    const win = w => w === 'a' ? '<span class="badge paid">A лучше</span>' : w === 'b' ? '<span class="badge paid">B лучше</span>' : '<span class="badge missing">одинаково</span>';
-    const rows = data.categories.map(c =>
-      `<tr><td><b>${esc(c.title)}</b><div class="muted" style="font-size:12px">${esc(c.verdict)}</div></td>
-       <td>${st(c.policy_a_status)}</td><td>${st(c.policy_b_status)}</td><td>${win(c.winner)}</td></tr>`).join('');
-    const chips = arr => arr.length ? `<div class="chips">${arr.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : '';
     $('compareStatus').textContent = '';
-    $('compareResults').innerHTML =
-      `<table class="cmp"><tr><th>Пункт</th><th>Полис A</th><th>Полис B</th><th>Итог</th></tr>${rows}</table>` +
-      `<div class="alert info"><b>${esc(data.summary)}</b></div>` +
-      chips(data.a_worse_in.map(x => 'A уступает: ' + x)) +
-      chips(data.b_worse_in.map(x => 'B уступает: ' + x));
+    renderComparison(data.categories);
   } catch {
     $('compareStatus').textContent = 'Не удалось сравнить полисы. Повторите попытку.';
   } finally {
@@ -698,6 +739,6 @@ window.addEventListener('hashchange', openPage);
 openPage();
 
 </script>
-<script src="policy.js?v=2"></script>
+<script src="policy.js?v=dark1"></script>
 </body>
 </html>
