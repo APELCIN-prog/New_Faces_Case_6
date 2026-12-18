@@ -74,6 +74,7 @@ $('loadSample').onclick = () => loadDocument('СтрахГарант · КАСК
 $('loadSampleCheap').onclick = () => loadDocument('Меридиан · КАСКО Эконом', () => getSample('meridian'), true);
 $('loadSampleDmsFull').onclick = () => loadDocument('МедГарант · ДМС Комфорт', () => getSample('medgarant'), true);
 $('loadSampleDmsCheap').onclick = () => loadDocument('МедЛайн · ДМС Эконом', () => getSample('medline'), true);
+$('loadSampleOsago').onclick = () => loadDocument('РВСК · ОСАГО', () => getSample('rvsk'), true);
 $('file').onchange = () => {
   const file = $('file').files[0];
   if (!file) return;
@@ -111,16 +112,21 @@ async function selectReview(id) {
     $(button.getAttribute('aria-controls')).hidden = !selected;
   }
   const panel = id === 'simulate' ? $('simResults') : $($(id).getAttribute('aria-controls'));
-  if (panel.childElementCount) return;
+  if (panel.childElementCount) {
+    panel.scrollIntoView({block:'nearest'});
+    return;
+  }
   panel.innerHTML = '<div class="reading" role="status"><span class="spinner"></span>Изучаем условия полиса…</div>';
   try {
     const {ok,data} = await postJSON('/api/v1/policy/' + id, {text:$('policyText').value});
     if (version !== revision) return;
     if (!ok) throw new Error(formatError(data));
     panel.innerHTML = renderReview[id](data);
+    panel.scrollIntoView({block:'nearest'});
   } catch (error) {
     if (version !== revision) return;
     panel.innerHTML = '<div class="alert err" role="alert">Не удалось получить результат. <button class="retry">Повторить</button></div>';
+    panel.scrollIntoView({block:'nearest'});
     panel.querySelector('button').onclick = () => { panel.replaceChildren(); selectReview(id); };
   }
 }
@@ -343,6 +349,7 @@ $('askForm').onsubmit = async event => {
     if (version !== revision) return;
     if (!ok || !data[0]) throw new Error();
     $('qaResult').innerHTML = `<article>${eventLabel(data[0].verdict)}<h3>${esc(question)}</h3>${eventExplanation(data[0])}</article>`;
+    $('qaResult').scrollIntoView({block:'nearest'});
   } catch {
     if (version === revision) $('qaResult').textContent = 'Не удалось получить ответ. Попробуйте ещё раз.';
   } finally {setBusy($('ask'),false,'Спросить');}
