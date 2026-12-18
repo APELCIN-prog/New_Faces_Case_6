@@ -5,7 +5,8 @@ from pydantic import BaseModel, Field, field_validator
 
 MAX_POLICY_TEXT_LEN = 200_000
 MIN_POLICY_TEXT_LEN = 20
-VALID_SIMULATION_EVENTS = {
+DMS_EVENTS = {"dental", "imaging", "home_visit", "hospital", "telemedicine"}
+VALID_SIMULATION_EVENTS = DMS_EVENTS | {
     "crash_at_fault",
     "theft",
     "nature",
@@ -29,7 +30,17 @@ class CoverageItem(BaseModel):
     title: str
 
 
+CategoryStatus = Literal["covered", "excluded", "missing", "conditional"]
+
+
+class MedicalService(CoverageItem):
+    status: CategoryStatus
+    quotes: List[str]
+    limited: bool
+
+
 class PolicyAnalysis(BaseModel):
+    services: Optional[List[MedicalService]] = None
     coverage: List[CoverageItem]
     exclusions: List[Exclusion]
     extraction_mode: str = Field(description="rules — демо-фолбэк, llm — GigaChat")
@@ -81,6 +92,7 @@ class SimulateRequest(PolicyTextRequest):
 
 
 class SimulationResult(BaseModel):
+    product: Optional[str] = None
     event_key: str
     title: str
     verdict: str  # paid | denied | hole
@@ -109,6 +121,7 @@ class RagAuditFinding(BaseModel):
 
 
 class AuditResult(BaseModel):
+    services: Optional[List[MedicalService]] = None
     missing_coverage: List[CoverageItem]
     holes_note: str
     rag_findings: List[RagAuditFinding] = Field(
@@ -151,10 +164,11 @@ class ScoreBreakdown(BaseModel):
 
 
 class PolicyScoreResult(BaseModel):
-    score: int = Field(ge=1, le=10, description="Детерминированная оценка полиса от 1 до 10")
+    product: str = "casco"
+    score: Optional[int] = Field(ge=1, le=10, description="Детерминированная оценка полиса от 1 до 10")
     max_score: int = 10
-    level: ScoreLevel = Field(description="good (8–10) | warning (5–7) | bad (1–4)")
-    verdict: ScoreVerdict = Field(description="8–10 «берите», 5–7 «есть риски», 1–4 «не советуем»")
+    level: Optional[ScoreLevel] = Field(description="good (8–10) | warning (5–7) | bad (1–4)")
+    verdict: Optional[ScoreVerdict] = Field(description="8–10 «берите», 5–7 «есть риски», 1–4 «не советуем»")
     breakdown: ScoreBreakdown
     deductions: List[ScoreDeduction]
     premium_comparison: dict = Field(description="Детали сверки премии из calculator.compare_premium(text)")
@@ -162,7 +176,6 @@ class PolicyScoreResult(BaseModel):
     note: str = Field(default="")
 
 
-CategoryStatus = Literal["covered", "excluded", "missing"]
 ComparisonWinner = Literal["a", "b", "equal"]
 
 
@@ -208,6 +221,9 @@ class PolicyCompareRequest(BaseModel):
 
 
 class CategoryComparisonItem(BaseModel):
+    differs: Optional[bool] = None
+    service_a: Optional[MedicalService] = None
+    service_b: Optional[MedicalService] = None
     category: str
     title: str
     policy_a_status: CategoryStatus

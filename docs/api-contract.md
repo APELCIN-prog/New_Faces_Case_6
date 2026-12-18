@@ -7,7 +7,7 @@
 | Метод | Путь | Вход | Выход |
 |---|---|---|---|
 | GET | `/health` | — | `{status, demo_mode, extraction_mode}` |
-| GET | `/policy/sample` | — | `{text}` |
+| GET | `/policy/sample` | `policy` — `strakhgarant`, `meridian`, `pulse` или `ritm` | `{text}` |
 | POST | `/policy/parse` | multipart `file` (PDF/TXT, ≤ 10 МБ) **или** form `text` (20..200 000 симв.) | `{chars, sentences, text_preview, text}` |
 | POST | `/policy/analyze` | `{text}` (20..200 000 симв.) | `{coverage[], exclusions[{id, original, category, human}], extraction_mode: rules\|llm, note}` |
 | POST | `/policy/simulate` | `{text, event_key?, question?}` (`text`: 20..200 000 симв., `question`: 3..500 симв.) | `1..5 × {event_key, title, verdict: paid\|denied\|hole, reason, quote?, quote_verified?, confidence?, extraction_mode?, note?}` |
@@ -17,7 +17,7 @@
 | POST | `/policy/report` | `{text}` (20..200 000 симв.) | PDF-файл `insurance-audit-report.pdf`: покрытие, исключения, симуляция, дыры + сверка с корпусом правил (RAG), справедливая цена |
 | POST | `/policy/generate` | `{car_value, premium, franchise?}` | PDF-файл `policy_meridian_demo.pdf`: демо-полис «СК Меридиан» с вашей премией — загрузите его обратно в `/policy/parse` |
 
-События симуляции (5, со слайда кейса): `crash_at_fault`, `theft`,
+События симуляции для автополиса: `crash_at_fault`, `theft`,
 `nature`, `drunk_crash`, `glass_no_crash`. Если передано поле `question`
 (кастомный вопрос свободным текстом, например «а если я сам поцарапал?»),
 возвращается список из одного элемента с `event_key: "custom_question"`,
@@ -31,10 +31,25 @@
 Границы карточки UI: `8–10` (`good`, «берите»), `5–7` (`warning`, «есть риски»),
 `1–4` (`bad`, «не советуем»).
 
-Продукт (`casco` | `osago` | `dms`) определяется по упоминанию в тексте:
-эталон покрытия берётся из `base_rules.json` для своего продукта
-(у `osago` свой эталон; для `dms` эталон не задан — составляющая
-«покрытие» не оценивается, честная пометка в `coverage_note`).
+## ДМС
+
+Вид полиса определяется по тексту. Для ДМС используются восемь групп услуг
+из `data/base_rules.json` и правила `app/dms.py`. Запросы не требуют GigaChat.
+
+- `/policy/analyze` и `/policy/audit` возвращают `services[]`. У каждой услуги
+  есть `category`, `title`, `quotes`, признак ограничения `limited` и статус
+  `covered`, `excluded`, `missing` или `conditional` для неоднозначного условия.
+- `/policy/score` возвращает `product=dms`. За неподтверждённую или исключённую
+  амбулаторную помощь из 10 вычитается 2, за другие группы по 1. Если нет
+  распознанных условий, значения score и level равны null. Для ДМС verdict всегда равен null. Цена не оценивается.
+- `/policy/simulate` поддерживает `dental`, `imaging`, `home_visit`,
+  `hospital`, `telemedicine` или вопрос об одной группе услуг.
+- `/policy/compare` добавляет в каждую строку `service_a`, `service_b` и `differs`.
+  Различие формулировок ограничений само по себе не определяет победителя.
+  Смешанные виды страхования и программы ДМС без распознанных условий дают 422.
+- `/policy/report` формирует PDF с оценкой, условиями и ситуациями по ДМС.
+
+## Аудит автополиса
 
 Аудит `/policy/audit` объединяет эталон `data/base_rules.json` и граф
 LangGraph по базе ChromaDB (`data/rules_raw/`): `retrieve → extract → verify → verdict`.
@@ -80,9 +95,7 @@ LangGraph по базе ChromaDB (`data/rules_raw/`): `retrieve → extract → 
 `suspiciously_cheap` (≤ 0,75× — проверьте покрытие). Если модель
 недоступна (нет joblib/catboost), автоматически включается эвристика.
 
-Демо-цикл «не дай себя надуть»: `/calc/kasko` → `/policy/generate`
-(полис с вашей премией) → загрузить PDF в `/policy/parse` → `/policy/report`
-покажет и переплату, и дыры покрытия.
+Маршрут `/policy/generate` сохранён для совместимости со старыми клиентами. В интерфейсе сайта генератора нет.
 
 Ошибки валидации и лимитов:
 - `429` — превышено 30 запросов в минуту на один IP и эндпоинт `/policy/*`. Счётчики хранятся в памяти процесса.
