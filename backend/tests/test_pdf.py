@@ -125,6 +125,27 @@ def test_policy_report_pdf():
     assert "ДЫРЫ ПРОТИВ БАЗЫ ПРАВИЛ" in parsed
 
 
+def test_policy_report_has_requisites_meridian():
+    """Реквизиты из прозы договора: СК «Меридиан» и Смирнов — в шапке отчёта."""
+    sample = client.get("/api/v1/policy/sample", params={"policy": "meridian"}).json()["text"]
+    r = client.post("/api/v1/policy/report", json={"text": sample})
+    parsed = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(r.content)).pages)
+    assert "Страховщик" in parsed and "СК «Меридиан»" in parsed
+    assert "Страхователь" in parsed and "Смирнов Пётр Андреевич" in parsed
+
+
+def test_policy_report_has_requisites_series_and_period():
+    """РВСК: серия ЕЕЕ № 0000000000 и период страхования попадают в шапку."""
+    from pathlib import Path
+
+    rvsk = Path(__file__).resolve().parents[2] / "data" / "sample_policy_osago_rvsk.txt"
+    r = client.post("/api/v1/policy/report", json={"text": rvsk.read_text(encoding="utf-8")})
+    parsed = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(r.content)).pages)
+    assert "ЕЕЕ № 0000000000" in parsed
+    assert "Степанов Олег Николаевич" in parsed
+    assert "12.01.2017" in parsed
+
+
 def test_policy_report_short_text_422():
     r = client.post("/api/v1/policy/report", json={"text": "слишком коротко"})
     assert r.status_code == 422

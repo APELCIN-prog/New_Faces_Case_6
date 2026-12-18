@@ -47,6 +47,7 @@ def build_report_pdf(
     audit: dict,
     premium_comparison: dict,
     services=None,
+    requisites=None,
 ) -> bytes:
     register_fonts()
 
@@ -82,6 +83,20 @@ def build_report_pdf(
         meta += f" · {pipeline_note}"
     story.append(Paragraph(meta, small))
     story.append(Spacer(1, 8))
+
+    if requisites:
+        smallb = ParagraphStyle("smallb", fontName="Arial-Bold", fontSize=7.5, leading=10, textColor=DARK)
+        smallv = ParagraphStyle("smallv", parent=small, textColor=DARK)
+        rows = [[Paragraph(k, smallb), Paragraph(escape(v), smallv)] for k, v in requisites.items()]
+        req_table = Table(rows, colWidths=[34 * mm, doc.width - 34 * mm])
+        req_table.setStyle(TableStyle([
+            ("TOPPADDING", (0, 0), (-1, -1), 2),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("LINEBELOW", (0, 0), (-1, -2), 0.3, LINE),
+        ]))
+        story.append(req_table)
+        story.append(Spacer(1, 8))
 
     if services:
         rating = dms.score(services)
