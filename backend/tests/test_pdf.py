@@ -69,10 +69,26 @@ def test_compare_premium_overpaid():
     assert cmp["verdict"] == "overpaid"
 
 
-def test_compare_premium_osago_skipped():
-    cmp = compare_premium("Полис ОСАГО. Страховая премия: 10 000 рублей.")
+def test_compare_premium_osago_reference():
+    """ОСАГО: премия сравнивается с опорным профилем ЦБ (типовой город/класс/возраст)."""
+    text = "Полис ОСАГО. Страховая премия: 8 894 (восемь тысяч) рубля 88 копеек."
+    cmp = compare_premium(text)
+    assert cmp["found"] is True
+    assert cmp["premium"] == 8894
+    assert cmp["fair_prices"]["typical_price"] == 8166
+    assert cmp["verdict"] == "market" and cmp["ratio"] == 1.09
+    assert "типовым профилем" in cmp["note"]
+
+
+def test_compare_premium_osago_overpaid():
+    cmp = compare_premium("Полис ОСАГО. Страховая премия: 30 000 рублей.")
+    assert cmp["found"] is True and cmp["verdict"] == "overpaid"
+
+
+def test_compare_premium_osago_no_premium():
+    cmp = compare_premium("Полис ОСАГО без указания премии в реквизитах " + "текст " * 20)
     assert cmp["found"] is False
-    assert "ОСАГО" in cmp["note"]
+    assert "премия" in cmp["note"].lower()
 
 
 def test_compare_premium_not_found():
@@ -84,7 +100,7 @@ def test_generate_then_audit_cycle():
     """Демо-цикл: генерируем полис с переплатой → PDF читается → вердикт overpaid."""
     r = client.post(
         "/api/v1/policy/generate",
-        json={"car_value": 900_000, "premium": 70_000, "franchise": 20_000},
+        json={"car_value": 900_000, "premium": 95_000, "franchise": 20_000},
     )
     assert r.status_code == 200
     assert r.content.startswith(b"%PDF-")
@@ -92,7 +108,7 @@ def test_generate_then_audit_cycle():
     parsed = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(r.content)).pages)
     cmp = compare_premium(parsed)
     assert cmp["found"] is True
-    assert cmp["premium"] == 70_000
+    assert cmp["premium"] == 95_000
     assert cmp["verdict"] == "overpaid"
 
 
@@ -109,6 +125,37 @@ def test_policy_report_pdf():
     assert "ДЫРЫ ПРОТИВ БАЗЫ ПРАВИЛ" in parsed
 
 
+def test_policy_report_has_requisites_meridian():
+    """Реквизиты из прозы договора: СК «Меридиан» и Смирнов — в шапке отчёта."""
+    sample = client.get("/api/v1/policy/sample", params={"policy": "meridian"}).json()["text"]
+    r = client.post("/api/v1/policy/report", json={"text": sample})
+    parsed = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(r.content)).pages)
+    assert "Страховщик" in parsed and "СК «Меридиан»" in parsed
+    assert "Страхователь" in parsed and "Смирнов Пётр Андреевич" in parsed
+
+
+def test_policy_report_has_requisites_series_and_period():
+    """РВСК: Полис № 0000000000 и период страхования попадают в шапку."""
+    from pathlib import Path
+
+    rvsk = Path(__file__).resolve().parents[2] / "data" / "sample_policy_osago_rvsk.txt"
+    r = client.post("/api/v1/policy/report", json={"text": rvsk.read_text(encoding="utf-8")})
+    parsed = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(r.content)).pages)
+    assert "№ 0000000000" in parsed
+    assert "Степанов Олег Николаевич" in parsed
+    assert "12.01.2017" in parsed
+
+
 def test_policy_report_short_text_422():
     r = client.post("/api/v1/policy/report", json={"text": "слишком коротко"})
     assert r.status_code == 422
+
+
+def test_policy_report_no_ruble_sign():
+    """₽ нет в глифах шрифтов PDF (пустые квадраты) — в отчёте должно быть «руб.»."""
+    sample = client.get("/api/v1/policy/sample", params={"policy": "strakhgarant"}).json()["text"]
+    r = client.post("/api/v1/policy/report", json={"text": sample})
+    assert r.status_code == 200
+    parsed = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(r.content)).pages)
+    assert "₽" not in parsed
+    assert "руб." in parsed

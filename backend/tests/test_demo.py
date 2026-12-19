@@ -494,7 +494,8 @@ def test_score_good_warning_and_bad_bands():
     assert any(d["category"] == "nature" and d["points"] == -2 for d in b_full["deductions"])
 
     # 2) Тот же полный полис, но с завышенной премией (1 500 000 ₽, франшиза 10 000 ₽, премия 115 000 ₽) → 5..7 («есть риски»)
-    overpaid_full = FULL + "\nСтраховая премия: 115 000 рублей."
+    # Премия уже вшита в сэмпл (82 500) — заменяем её, дописывание в конец не сработает: регэксп берёт первую.
+    overpaid_full = FULL.replace("82 500", "115 000")
     r_warn = client.post("/api/v1/policy/score", json={"text": overpaid_full})
     assert r_warn.status_code == 200
     b_warn = r_warn.json()
@@ -505,8 +506,9 @@ def test_score_good_warning_and_bad_bands():
     assert b_warn["premium_comparison"]["verdict"] == "overpaid"
     assert any(d["source"] == "price" for d in b_warn["deductions"])
 
-    # 3) Эконом-полис «Меридиан» с завышенной премией 70 000 ₽ → 1..4 («не советуем», bad)
-    overpaid_cheap = CHEAP + "\nСтраховая премия: 70 000 рублей."
+    # 3) Эконом-полис «Меридиан» с завышенной премией 100 000 ₽ → 1..4 («не советуем», bad)
+    # (родная премия 48 500 заменяется; CatBoost-вилка для Camry 2022/Москва ≈ 71 204 → 100k = переплата 1.40)
+    overpaid_cheap = CHEAP.replace("48 500", "100 000")
     r_bad = client.post("/api/v1/policy/score", json={"text": overpaid_cheap})
     assert r_bad.status_code == 200
     b_bad = r_bad.json()

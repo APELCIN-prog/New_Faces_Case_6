@@ -74,6 +74,7 @@ $('loadSample').onclick = () => loadDocument('СтрахГарант · КАСК
 $('loadSampleCheap').onclick = () => loadDocument('Меридиан · КАСКО Эконом', () => getSample('meridian'), true);
 $('loadSampleDmsFull').onclick = () => loadDocument('МедГарант · ДМС Комфорт', () => getSample('medgarant'), true);
 $('loadSampleDmsCheap').onclick = () => loadDocument('МедЛайн · ДМС Эконом', () => getSample('medline'), true);
+$('loadSampleOsago').onclick = () => loadDocument('РВСК · ОСАГО', () => getSample('rvsk'), true);
 $('file').onchange = () => {
   const file = $('file').files[0];
   if (!file) return;
@@ -111,16 +112,21 @@ async function selectReview(id) {
     $(button.getAttribute('aria-controls')).hidden = !selected;
   }
   const panel = id === 'simulate' ? $('simResults') : $($(id).getAttribute('aria-controls'));
-  if (panel.childElementCount) return;
+  if (panel.childElementCount) {
+    $('editor').scrollIntoView({block:'start'});
+    return;
+  }
   panel.innerHTML = '<div class="reading" role="status"><span class="spinner"></span>Изучаем условия полиса…</div>';
   try {
     const {ok,data} = await postJSON('/api/v1/policy/' + id, {text:$('policyText').value});
     if (version !== revision) return;
     if (!ok) throw new Error(formatError(data));
     panel.innerHTML = renderReview[id](data);
+    $('editor').scrollIntoView({block:'start'});
   } catch (error) {
     if (version !== revision) return;
     panel.innerHTML = '<div class="alert err" role="alert">Не удалось получить результат. <button class="retry">Повторить</button></div>';
+    $('editor').scrollIntoView({block:'start'});
     panel.querySelector('button').onclick = () => { panel.replaceChildren(); selectReview(id); };
   }
 }
@@ -202,8 +208,8 @@ function renderScore(data) {
     if (key === 'coverage' && rows) detail = '<p>В полисе не нашли покрытие по этим пунктам</p>' + detail;
     if (key === 'price') {
       if (!price?.found) {
-        value = 'Нет данных';
-        detail = '<p>Не удалось определить цену полиса или страховую сумму. Цена не повлияла на оценку.</p>';
+        value = 'Не считается';
+        detail = `<p>${price?.note ? esc(price.note) : 'Не удалось определить цену полиса или страховую сумму.'} Цена не повлияла на оценку.</p>`;
       } else {
         const fair = price.fair_prices;
         const note = price.verdict === 'suspiciously_cheap' ? 'Цена ниже ориентира. Проверьте ограничения.'
@@ -275,8 +281,17 @@ function exclusionTopic(item) {
   };
   if (Object.hasOwn(topics,item.category)) return topics[item.category];
   const match = item.original.match(/косметологические процедуры|санаторно-курортное лечение|дополнительное оборудование|естественный износ|моральный вред|такси|каршеринг|передач[ае] управления/i);
-  if (!match) return 'Ограничение № ' + item.id;
-  return match[0].charAt(0).toUpperCase() + match[0].slice(1);
+  if (match) return match[0].charAt(0).toUpperCase() + match[0].slice(1);
+  const brief = item.original
+    .replace(/^не является страховым случаем[\s,-]*/i, '')
+    .replace(/^не покрыва(ется|ются)[\s,-]*/i, '')
+    .replace(/^страховая компания не возмещает[\s,-]*/i, '')
+    .replace(/^по настоящему договору не застраховано[\s,-]*/i, '')
+    .replace(/^не застраховано[\s,-]*/i, '')
+    .replace(/^(причинение вреда|причинённый вред|ущерб,? ?причинённый)[\s,-]*/i, '')
+    .trim();
+  const text = (brief || item.original).slice(0, 70);
+  return text.charAt(0).toUpperCase() + text.slice(1) + (text.length >= 70 ? '…' : '');
 }
 function renderTerms(data) {
   const covered = data.coverage.map(c => `<span>${icon('paid')}${esc(c.title)}</span>`).join('');
@@ -334,6 +349,7 @@ $('askForm').onsubmit = async event => {
     if (version !== revision) return;
     if (!ok || !data[0]) throw new Error();
     $('qaResult').innerHTML = `<article>${eventLabel(data[0].verdict)}<h3>${esc(question)}</h3>${eventExplanation(data[0])}</article>`;
+    $('qaResult').scrollIntoView({block:'center'});
   } catch {
     if (version === revision) $('qaResult').textContent = 'Не удалось получить ответ. Попробуйте ещё раз.';
   } finally {setBusy($('ask'),false,'Спросить');}

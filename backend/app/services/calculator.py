@@ -369,31 +369,112 @@ _SUM_RE = r"страхова[яй]\s+сумма\D{0,60}?(\d[\d\s\u00a0]{2,18})"
 _FRANCHISE_RE = r"франшиз[аыю]\D{0,60}?(\d[\d\s\u00a0]{2,18})"
 
 
-def _first_int(text: str, pattern: str) -> Optional[int]:
+def _first_int(text: str, pattern: str, cap: Optional[int] = None) -> Optional[int]:
+    """Первое число после маркера; при cap — первое число, не превышающее cap.
+
+    cap отсекает ловушки вида «СТРАХОВАЯ СУММА И ФРАНШИЗА
+    Страховая сумма — 1 500 000», где заголовок раздела съедает маркер.
+    """
     import re
 
-    match = re.search(pattern, text, re.IGNORECASE)
+    matches = list(re.finditer(pattern, text, re.IGNORECASE))
+    if not matches:
+        return None
+    fallback = None
+    for match in matches:
+        digits = re.sub(r"\D", "", match.group(1))
+        if not digits:
+            continue
+        value = int(digits)
+        if fallback is None:
+            fallback = value
+        if cap is None or value <= cap:
+            return value
+    return fallback
+
+
+# shortcut: опорный профиль для ОСАГО — город/КБМ из текста полиса не извлечь;
+# это оценка «примерно такой же страховки», точную вилку даёт /calc/osago
+_OSAGO_REF = {"KBM": 1.17, "KVS": 0.97, "KM": 1.1, "KT": (0.70, 1.30, 1.80)}
+_OSAGO_REF_NOTE = (
+    "ОСАГО тарифицируется указаниями ЦБ. Сравнение с типовым профилем "
+    "(крупный город, класс КБМ 3, возраст 30+/стаж 10+, ~100 л.с.); "
+    "точную вилку для ваших города и КБМ посчитайте в калькуляторе ОСАГО"
+)
+
+
+def osago_reference_prices() -> dict:
+    """Вилка «примерно такой же» ОСАГО по типовому профилю (см. _OSAGO_REF)."""
+    base = TB_TYPICAL * _OSAGO_REF["KBM"] * _OSAGO_REF["KVS"] * _OSAGO_REF["KM"]
+    return {f"{name}_price": round(base * kt) for name, kt in zip(("min", "typical", "max"), _OSAGO_REF["KT"])}
+
+
+_CAR_YEAR_RE = r"(\d{4})\s*(?:года выпуска|г\.?\s*в\.)"
+_REGION_HINTS = (
+    ("москва", "Москва"),
+    ("санкт-петербург", "Санкт-Петербург"),
+    ("екатеринбург", "Екатеринбург"),
+)
+
+
+def _car_age_from_text(text: str) -> Optional[int]:
+    import re
+    from datetime import date
+
+    match = re.search(_CAR_YEAR_RE, text, re.IGNORECASE)
     if not match:
         return None
-    digits = re.sub(r"\D", "", match.group(1))
-    return int(digits) if digits else None
+    age = date.today().year - int(match.group(1))
+    return age if 0 <= age <= 30 else None
+
+
+def _region_from_text(text: str) -> Optional[str]:
+    low = text.lower()
+    for hint, region in _REGION_HINTS:
+        if hint in low:
+            return region
+    return None
 
 
 def compare_premium(text: str) -> dict:
-    """Третий вид вердикта: премия из полиса против справедливой вилки КАСКО.
+    """Третий вид вердикта: премия из полиса против справедливой вилки.
 
+    КАСКО — против рыночного коридора; ОСАГО — против опорного профиля ЦБ.
     Ваня использует этот словарь в /policy/score; отчёт — в /policy/report.
     """
     if "ОСАГО" in text.upper():
+        premium = _first_int(text, _PREMIUM_RE)
+        if not premium:
+            return {
+                "found": False,
+                "verdict": None,
+                "note": "Полис ОСАГО: страховая премия в тексте не распознана",
+            }
+        fair = osago_reference_prices()
+        ratio = premium / fair["typical_price"]
+        verdict = "overpaid" if ratio >= 1.25 else ("suspiciously_cheap" if ratio <= 0.75 else "market")
+        return {
+            "found": True,
+            "premium": premium,
+            "car_value": None,
+            "franchise": 0,
+            "fair_prices": fair,
+            "ratio": round(ratio, 2),
+            "verdict": verdict,
+            "note": _OSAGO_REF_NOTE,
+        }
+
+    # ДМС: премия медицинского полиса не сравнивается с КАСКО-вилкой
+    if "ДМС" in text.upper() or "медицинск" in text.lower():
         return {
             "found": False,
             "verdict": None,
-            "note": "Полис ОСАГО: премия тарифицируется указаниями ЦБ — сравните её через /calc/osago",
+            "note": "Полис ДМС: тариф зависит от программы страховой — премия не сравнивается",
         }
 
-    premium = _first_int(text, _PREMIUM_RE)
     car_value = _first_int(text, _SUM_RE)
-    franchise = _first_int(text, _FRANCHISE_RE) or 0
+    premium = _first_int(text, _PREMIUM_RE, cap=car_value and int(car_value * 0.3))
+    franchise = _first_int(text, _FRANCHISE_RE, cap=car_value and int(car_value * 0.2)) or 0
     if not premium or not car_value:
         return {
             "found": False,
@@ -401,7 +482,13 @@ def compare_premium(text: str) -> dict:
             "note": "Страховая премия или страховая сумма в полисе не распознаны",
         }
 
-    fair = kasko_fair_price(car_value, franchise, actual_premium=premium)
+    # справедливая цена — CatBoost-модель Артёма; возраст ТС и город читаем из
+    # полиса, стаж/сигнализацию берём модельными дефолтами (в полисе их нет)
+    fair = kasko_fair_price(
+        car_value, franchise, actual_premium=premium,
+        car_age_years=_car_age_from_text(text),
+        region=_region_from_text(text),
+    )
     ratio = premium / fair["prices"]["typical_price"]
     return {
         "found": True,

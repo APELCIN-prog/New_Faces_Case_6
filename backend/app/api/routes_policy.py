@@ -37,13 +37,15 @@ SAMPLE_POLICIES = {
     "meridian": Path(__file__).resolve().parents[3] / "data" / "sample_policy_cheap.txt",
     "medgarant": Path(__file__).resolve().parents[3] / "data" / "sample_policy_dms_full.txt",
     "medline": Path(__file__).resolve().parents[3] / "data" / "sample_policy_dms_economy.txt",
+    "rvsk": Path(__file__).resolve().parents[3] / "data" / "sample_policy_osago_rvsk.txt",
 }
 
 
 @router.get("/sample")
 @policy_limiter.limit(POLICY_RATE_LIMIT)
 async def sample_policy(request: Request, policy: str = "strakhgarant"):
-    """Примеры полисов КАСКО: strakhgarant — полный, meridian — «эконом»."""
+    """Учебные полисы: КАСКО (strakhgarant, meridian), ДМС (medgarant, medline),
+    ОСАГО (rvsk — вымышленный «РВСК», адаптация демо-бланка)."""
     path = SAMPLE_POLICIES.get(policy)
     if path is None:
         raise HTTPException(

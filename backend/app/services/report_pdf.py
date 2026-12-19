@@ -33,6 +33,11 @@ VERDICT_LABELS = {
 }
 
 
+def _pdf_text(value) -> str:
+    # шрифты бланка (Arial/Liberation) не содержат глиф ₽ — в PDF он рендерится пустым квадратом
+    return str(value).replace("₽", "руб.")
+
+
 def _label(verdict: str) -> str:
     return VERDICT_LABELS.get(verdict, verdict.upper())
 
@@ -47,6 +52,7 @@ def build_report_pdf(
     audit: dict,
     premium_comparison: dict,
     services=None,
+    requisites=None,
 ) -> bytes:
     register_fonts()
 
@@ -82,6 +88,20 @@ def build_report_pdf(
         meta += f" · {pipeline_note}"
     story.append(Paragraph(meta, small))
     story.append(Spacer(1, 8))
+
+    if requisites:
+        smallb = ParagraphStyle("smallb", fontName="Arial-Bold", fontSize=7.5, leading=10, textColor=DARK)
+        smallv = ParagraphStyle("smallv", parent=small, textColor=DARK)
+        rows = [[Paragraph(k, smallb), Paragraph(escape(v), smallv)] for k, v in requisites.items()]
+        req_table = Table(rows, colWidths=[34 * mm, doc.width - 34 * mm])
+        req_table.setStyle(TableStyle([
+            ("TOPPADDING", (0, 0), (-1, -1), 2),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("LINEBELOW", (0, 0), (-1, -2), 0.3, LINE),
+        ]))
+        story.append(req_table)
+        story.append(Spacer(1, 8))
 
     if services:
         rating = dms.score(services)
@@ -144,18 +164,19 @@ def build_report_pdf(
                     f_style,
                 )
             )
-            story.append(Paragraph(f"   {finding.get('verdict', '')}", bullet))
+            story.append(Paragraph(f"   {_pdf_text(finding.get('verdict', ''))}", bullet))
 
     story.append(Paragraph("ЦЕНА: СПРАВЕДЛИВАЯ ВИЛКА", h2))
     if premium_comparison.get("found"):
         p = premium_comparison
         fair = p["fair_prices"]
-        story.append(Paragraph(
-            f"• Премия из полиса: {p['premium']:,} ₽ · Страховая сумма: {p['car_value']:,} ₽"
-            .replace(",", " "), body))
-        story.append(Paragraph(
+        sum_part = f" · Страховая сумма: {p['car_value']:,} ₽" if p.get("car_value") else ""
+        story.append(Paragraph(_pdf_text(
+            f"• Премия из полиса: {p['premium']:,} ₽".replace(",", " ") + sum_part.replace(",", " ")),
+            body))
+        story.append(Paragraph(_pdf_text(
             f"• Справедливая вилка КАСКО: {fair['min_price']:,}–{fair['max_price']:,} ₽ "
-            f"(типично {fair['typical_price']:,} ₽), отношение {p['ratio']}".replace(",", " "), body))
+            f"(типично {fair['typical_price']:,} ₽), отношение {p['ratio']}".replace(",", " ")), body))
         story.append(Paragraph(f"• ВЕРДИКТ: {_label(p['verdict'])}",
                                verdict_paid if p["verdict"] == "market" else verdict_bad))
         story.append(Paragraph(p.get("note", ""), small))
