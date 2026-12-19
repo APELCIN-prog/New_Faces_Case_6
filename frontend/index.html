@@ -79,11 +79,36 @@
 
   @keyframes rise { from {opacity:0; transform:translateY(9px)} }
 </style>
-<link rel="stylesheet" href="design.css?v=dark7">
+<link rel="stylesheet" href="design.css?v=policy-icons1">
 
 <link rel="stylesheet" href="policy.css?v=dark2">
 </head>
 <body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="mark-osago" viewBox="0 0 32 32">
+    <g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="16" cy="16" r="12.5" stroke-width="2.6"/>
+      <path d="M3.8 14.1Q16 9.5 28.2 14.1M3.8 16.5C10 17 13 20.2 14.2 28M28.2 16.5C22 17 19 20.2 17.8 28"
+            stroke-width="1.9"/>
+    </g>
+    <path d="M4 14Q16 9.6 28 14v2.5Q19 18 17.8 28h-3.6Q13 18 4 16.5Z"
+          fill="currentColor" fill-opacity=".16" stroke="none"/>
+    <circle cx="16" cy="16.4" r="2.1" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="mark-kasko" viewBox="0 0 32 32">
+    <g stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 15.5 7.2 14l3.6-4.5Q11.8 8 14.2 8h3.5c2.1 0 3.3.5 4.7 2l3.6 4H7.2"
+            fill="currentColor" fill-opacity=".16"/>
+      <path d="M5 21.5H3.7Q2 21.5 2 20v-2.7q0-1.4 1-1.8M26 14l2.3 1.1q1.7.8 1.7 3v2q0 1.4-1.5 1.4H27M11.5 21.5h9M16.5 8.3V14"
+            fill="none"/>
+      <g fill="none"><circle cx="8.3" cy="21.5" r="3.2"/><circle cx="23.7" cy="21.5" r="3.2"/></g>
+    </g>
+  </symbol>
+  <symbol id="mark-dms" viewBox="0 0 32 32">
+    <path d="M16 27C9 21 4 16.5 4 11.5 4 7.5 7 5 10 5c2.5 0 4.5 1.5 6 3.5C17.5 6.5 19.5 5 22 5c3 0 6 2.5 6 6.5 0 5-5 9.5-12 15.5Z"
+          fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  </symbol>
+</svg>
 <header>
   <div class="bar">
     <a class="brand" href="#policy"><img src="logo.svg?v=3" width="38" alt="">Страховой разбор</a>
@@ -119,15 +144,15 @@
         Сравнение
       </a>
       <a href="#osago">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h1m3 0h.1m3 0h1M8 17h1m3 0h.1m3 0h1"/></svg>
+        <svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-osago"/></svg>
         Калькулятор ОСАГО
       </a>
       <a href="#kasko">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 3-6h12l3 6v8h-3v-2H6v2H3zM3 11h18M6 14h2m8 0h2"/></svg>
+        <svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-kasko"/></svg>
         Калькулятор КАСКО
       </a>
       <a href="#dms">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l8.84 8.84 8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+        <svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-dms"/></svg>
         Калькулятор ДМС
       </a>
     </nav>
@@ -172,11 +197,11 @@
       <aside class="card">
         <h2>Попробуйте на примере</h2>
         <p class="muted">Выберите готовый полис для разбора</p>
-        <button class="sample good" id="loadSample"><span>СтрахГарант<small>КАСКО · Стандарт · 8/10</small></span></button>
-        <button class="sample bad" id="loadSampleCheap"><span>Меридиан<small>КАСКО · Эконом · 2/10</small></span></button>
-        <button class="sample good dms" id="loadSampleDmsFull"><span>МедГарант<small>ДМС · Комфорт · 9/10</small></span></button>
-        <button class="sample bad dms" id="loadSampleDmsCheap"><span>МедЛайн<small>ДМС · Эконом · 1/10</small></span></button>
-        <button class="sample mid" id="loadSampleOsago"><span>РВСК<small>ОСАГО · Базовый · 6/10</small></span></button>
+        <button class="sample good" id="loadSample"><svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-kasko"/></svg><span>СтрахГарант<small>КАСКО · Стандарт · 8/10</small></span></button>
+        <button class="sample bad" id="loadSampleCheap"><svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-kasko"/></svg><span>Меридиан<small>КАСКО · Эконом · 2/10</small></span></button>
+        <button class="sample good" id="loadSampleDmsFull"><svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-dms"/></svg><span>МедГарант<small>ДМС · Комфорт · 9/10</small></span></button>
+        <button class="sample bad" id="loadSampleDmsCheap"><svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-dms"/></svg><span>МедЛайн<small>ДМС · Эконом · 1/10</small></span></button>
+        <button class="sample mid" id="loadSampleOsago"><svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-osago"/></svg><span>РВСК<small>ОСАГО · Базовый · 6/10</small></span></button>
       </aside>
     </div>
     <section class="card" id="editor" hidden aria-label="Разбор документа">
@@ -264,7 +289,7 @@
 
   <section id="osago" class="pricing" hidden>
     <div class="step-head">
-      <svg aria-hidden="true" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><rect x="10" y="3" width="32" height="44" rx="6"/><path d="M17 13h18M17 23h6m6 0h6m-18 8h6m6 0h6m-18 8h6m6 0h6"/></svg>
+      <svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-osago"/></svg>
       <div>
         <h2>Калькулятор ОСАГО</h2>
         <p class="muted">Узнайте, сколько может стоить полис с учётом стажа, мощности двигателя и срока страхования.</p>
@@ -310,7 +335,7 @@
 
   <section id="kasko" class="pricing" hidden>
     <div class="step-head">
-      <svg aria-hidden="true" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="m6 24 6-13h28l6 13v17h-7v-5H13v5H6zM6 24h40M12 30h5m18 0h5M3 20h5m36 0h5"/></svg>
+      <svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-kasko"/></svg>
       <div>
         <h2>Калькулятор КАСКО</h2>
         <p class="muted">Узнайте примерную стоимость КАСКО. Если у вас уже есть полис, укажите его цену для сравнения.</p>
@@ -356,7 +381,7 @@
 
   <section id="dms" class="pricing" hidden>
     <div class="step-head">
-      <svg aria-hidden="true" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M45.15 9.99a11.92 11.92 0 0 0-16.86 0L26 12.28l-2.3-2.3a11.92 11.92 0 0 0-16.86 16.86l19.15 19.15 19.15-19.15a11.92 11.92 0 0 0 0-16.86Z"/></svg>
+      <svg class="product-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="#mark-dms"/></svg>
       <div>
         <h2>Калькулятор ДМС</h2>
         <p class="muted">Ориентировочная стоимость добровольного медицинского страхования по вашему профилю. Уже есть полис? Укажите его цену для сравнения.</p>
